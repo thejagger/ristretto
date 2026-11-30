@@ -17,5 +17,5 @@ The user's word is the signature that a manual check really happened. This ticks
    - nothing open: say so and stop
 4. **"except …":** match the user's words to the open checks by meaning. Pass each match as `--keep <n> --note "<the user's words>"`. If a match is unclear, ask before ticking anything.
 5. **Tick:** run `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" tick <ID>`, adding `--repo <repo>` when `list` showed more than one repo. Exit 1 means nothing was open. Exit 2 names what is ambiguous: ask, don't guess.
-6. **Commit only the plan file, in its repo:** `git -C <repo> add <plan>`, then `git -C <repo> commit -m "docs(<ID>): manual checks confirmed"` with the `Co-Authored-By` trailer. Never push. Never stage anything else.
+6. **Commit only the plan file, in its repo:** `git -C <repo> add <plan>`. Where the tip is this feature's `feat(<ID>)` commit and no remote has it (`git -C <repo> branch -r --contains HEAD` prints nothing), fold it in with `git -C <repo> commit --amend --no-edit`, so the feature stays one commit; otherwise `git -C <repo> commit -m "docs(<ID>): manual checks confirmed"` with the `Co-Authored-By` trailer. Never push. Never stage anything else.
 7. **Report in one line:** what got ticked, and what stays open and why.

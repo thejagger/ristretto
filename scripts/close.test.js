@@ -153,6 +153,19 @@ test('cliReadsInputFile', () => {
   assert.ok(!fs.existsSync(file), 'the input file is transient: gone once it is placed');
 });
 
+// Evidence quotes regexes and Windows paths. A builder that types `\w` or `C:\work` into the JSON
+// meant a backslash; refusing it had the whole 6-8 KB input written again, 19 times in one week.
+test('cliKeepsStrayBackslashes', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  const raw = '{"evidence": ["1: grep \\w+ in C:\\work\\x, a \\"quote\\", a pair \\\\d, a tab\\tand \\u00e4 but \\under"], "decisions": [], "findings": [], "escalated": null}';
+  assert.throws(() => JSON.parse(raw), 'the fixture is what strict JSON refuses');
+  const r = cli(root, ['x'], raw);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const plan = fs.readFileSync(path.join(root, 'docs', 'ristretto', 'plans', 'x.md'), 'utf8');
+  assert.ok(plan.includes('1: grep \\w+ in C:\\work\\x, a "quote", a pair \\d, a tab\tand ä but \\under'), plan);
+});
+
 test('cliBadInputSaysWhy', () => {
   const root = tmp();
   repo(root, ['x']);

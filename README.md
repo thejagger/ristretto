@@ -138,9 +138,9 @@ A finding nobody fixed is not a reason to stop. The gates are **green** at that 
 
 `pull`, `shot`, and `brew` handle git for you, with one firm boundary — **they never push unless this machine's setup says so.** With no setup, or no `## Git` in it, nothing is ever pushed. With `push` or `push + merge request`, the session you started (never a builder) pushes the feature or brew branch once its last feature is closed and its boxes are walked — never the default branch, never force, never merge — and opens one merge request per branch, as a draft when a look ristretto did itself came back wrong. A repo whose `CLAUDE.md` says never push is never pushed.
 
-- `pull` and `shot` work on a `feature/<FEATURE-ID>` branch (created from a clean tree, or your current feature branch is reused). The brewer puts each repo on one `feature/brew-<date>` branch, or keeps the branch you are on, one commit per feature, so you review the batch linearly.
+- `pull` and `shot` work on the feature's own branch, named the way the repo's remote branches are named (the bare ticket key, your prefix) and `feature/<FEATURE-ID>` where they show no pattern (created from a clean tree, or your current feature branch is reused). The brewer puts each repo on one `feature/brew-<date>` branch, or keeps the branch you are on, one commit per feature, so you review the batch linearly.
 - At close they stage only the files touched and commit `feat(<FEATURE-ID>): …`, then write the real hash into the roadmap row.
-- Committing locally is reversible; pushing is the one team-visible, irreversible step — so it stays with you unless you hand it over in the setup. They never force, amend, reset, or merge.
+- Committing locally is reversible; pushing is the one team-visible, irreversible step — so it stays with you unless you hand it over in the setup. They never force, reset, or merge, and amend only to keep a feature one commit: prep's unpushed plan commit, and boxes ticked afterwards, are folded into the feature's commit.
 - Pass `nocommit` to skip the commit and leave the changes in your working tree: `/ristretto:pull BREW-224 nocommit`.
 
 ## Flavor

@@ -18,8 +18,7 @@ Target: $ARGUMENTS
 > 2. Review fixes only confirmed findings (step 10).
 > 3. A named feature with unfinished `Depends:` is built anyway — the brewer chose the order — and the report says so.
 > 4. On an `easy` row, step 7 is skipped as in shot. An `escalate:` then goes on with step 7 instead of stopping.
-> 5. The MR description (step 13) is offered, not asked.
-> 6. Your final message is the report from **When done**, then a last line that is exactly one of:
+> 5. Your final message is the report from **When done**, then a last line that is exactly one of:
 >    `pulled: <ID> <hash> — <n> check(s) open, <m> decision(s) taken, <k> finding(s) open`
 >    `blocked: <ID> — <who or what>`
 
@@ -67,7 +66,7 @@ A builder subagent — one that brew or prep started — runs `gate.js arm build
 
 ## 6. Branch, and parked work
 
-Attended: create or reuse `feature/<FEATURE-ID>`. Unattended: stay on the current branch unless it is the default branch; then create `feature/<FEATURE-ID>`. Push only in step 13.
+Attended: create or reuse the feature's branch. Unattended: stay on the current branch unless it is the default branch; then create it. Name a new branch as the repo's remote branches are named (`git branch -r --sort=-committerdate`): the bare ticket key, their prefix, else `feature/<FEATURE-ID>`. Push only in step 13.
 
 Then: if `git stash list` shows `ristretto <FEATURE-ID> blocked`, this feature was parked by an earlier unattended pull. `git stash apply` that entry, and drop it once it applied cleanly. A conflict → step 12.
 
@@ -103,7 +102,7 @@ Lint, typecheck and the *full* test gate, ignoring the scoped shortcut and the g
 
 Skip only when the diff is trivial: under ~15 changed lines and no new logic. When in doubt, review.
 
-Run `/code-review <level> <absolute path of this repo>`. The level is `medium` when the feature was built on the easy path (shot, or an unattended `easy` row that did not escalate), `high` otherwise; attended, the user may name another. Always pass the path: the session's folder may not be this repo.
+Run `/code-review <level> <absolute path of this repo> — scope: only this feature's work, `git -C <repo> diff HEAD` plus its new untracked files`. The level is `medium` when the feature was built on the easy path (shot, or an unattended `easy` row that did not escalate), `high` otherwise; attended, the user may name another. Always pass the path: the session's folder may not be this repo.
 
 - **Attended:** show the findings, numbered. The user picks what to fix and may give a reason for what they skip.
 - **Unattended:** fix only the findings labelled confirmed correctness bugs. If the review gives no labels, fix those it presents as correctness bugs with a concrete failing input.
@@ -120,13 +119,13 @@ Then step 9's `verify` again. No second review: each fix's red-then-green test i
 ## 11. Close
 
 1. Correct `Provides:` in the plan to what was built — the next planner reads it as fact.
-2. Write the close input to `.ristretto/close-<FEATURE-ID>.json`:
+2. Write the close input to `.ristretto/close-<FEATURE-ID>.json` with the Write tool, never a shell heredoc:
    - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; several lines may cite one test; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
    - `decisions` — every `decided: <question> → <ruling>` from the planner, the implementer and the brewer's arguments, as `{question, ruling}`
    - `findings` — a measure that came back empty or the same for every case, first; then what review left open
    - `escalated` — the trigger, or null
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/close.js" <FEATURE-ID> --input .ristretto/close-<FEATURE-ID>.json`. It writes Evidence, taken decisions, open findings and the roadmap row, and removes the build plan and that file.
-4. Commit, per `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s Commits: code, plan and roadmap row in one `feat(<FEATURE-ID>): …`. `nocommit` → skip and say it is left uncommitted.
+4. Commit, per `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s Commits: code, plan and roadmap row in one `feat(<FEATURE-ID>): …`. If the tip is this feature's own `docs(<FEATURE-ID>): …` commit and `git branch -r --contains HEAD` prints nothing, commit with `--amend`: one commit per feature. `nocommit` → skip and say it is left uncommitted.
 
 ## 12. Blocked
 
@@ -135,11 +134,11 @@ Then step 9's `verify` again. No second review: each fix's red-then-green test i
   `git stash push -u -m "ristretto <ID> blocked <YYYY-MM-DD>" -- <every path this feature touched>`
   Only this feature's code and plan: never `docs/ristretto/roadmap.md`, never `.ristretto.json`, never the `left alone:` files from step 3, and never discard anything. Then set the roadmap row's status to `blocked — <reason>`, nothing else, and commit it together with `.ristretto.json` if this pull created it: `docs(<FEATURE-ID>): blocked - <reason>`. Step 14, then the `blocked:` line, naming the stash.
 
-## 13. MR description
+## 13. After the build
 
-Attended, once committed, and only where a setup was printed: follow `${CLAUDE_PLUGIN_ROOT}/briefs/after-build.md` first; a merge request it opened replaces the offer.
+Attended, once committed, and only where a setup was printed: follow `${CLAUDE_PLUGIN_ROOT}/briefs/after-build.md`.
 
-When the feature is committed, offer to write the MR description — attended: ask; unattended: list it. Yes → follow `${CLAUDE_PLUGIN_ROOT}/briefs/mr.md`.
+An MR description is never offered: only on the user's own request, per `${CLAUDE_PLUGIN_ROOT}/briefs/mr.md`.
 
 ## 14. Disarm
 
@@ -166,9 +165,9 @@ Never edit `.ristretto/setup.md`; the `setup:` line changes it. No setup printed
 
 Blocked: `⏸ <FEATURE-ID> — <what it needs, from whom>`, and its stash.
 
-Unattended: the report, the offer from step 13, then the last line from the box above — nothing else.
+Unattended: the report, then the last line from the box above — nothing else.
 
-Attended: the report, then the offer from step 13, then a little cup:
+Attended: the report, then a little cup:
 
 ```
   ( (

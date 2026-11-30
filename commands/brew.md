@@ -39,4 +39,5 @@ A block is solved or kept for the end; it never shows here. Ending your turn whi
 - each feature's report as its builder gave it — built, how to test, decided for you, open — with after-build's `setup updated:`, `checked for you:`, `pushed:` and `ticket not updated:` lines, and `⏸ <ID> — <what it needs, from whom>` for each one left blocked, with its parked stash
 - the problems you met, one line each with how you solved it
 - questions for the product owner, and each setup change after-build left for the owner to answer
-- whether to write the MR description: the user picks in chat
+
+Wherever you say findings or checks are open — in this report or in an answer while the brew runs — name each one in a line, or link the plan whose `## Open findings` holds them. A bare count sends the user searching.

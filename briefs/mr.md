@@ -1,6 +1,6 @@
 # MR description
 
-Write a merge-request description for the branch: a ticket-named `<TICKET>.md` at the repo root, from its committed history — **do NOT commit it** (it's a working artifact for the PR, not part of the branch history).
+Write a merge-request description for the branch, from its committed history, to `.ristretto/<TICKET>.md` — out of git, so it never dirties the tree. Only when the user asked for one, or `after-build.md` sent you; never as an offer.
 
 ## Resolve `<TICKET>` and `<BASE_BRANCH>`
 
@@ -18,7 +18,7 @@ Scope is **committed changes only** — never include uncommitted working-tree s
 3. For each changed area that isn't self-explanatory from the stat line alone, read the actual diff (`git diff <BASE_BRANCH>...HEAD -- <path>`) to understand *what* changed and *why* — enough to describe the resulting behavior, not the mechanics of how it was edited.
 4. Group the changes into a small number of areas (feature/page work, bug fixes, theme/styling, i18n, tests, config) — don't organize by commit or by chronology; don't narrate back-and-forth iteration; describe the end state.
 
-## Write `<TICKET>.md` at the repo root
+## Write `.ristretto/<TICKET>.md`
 
 Shape:
 
@@ -35,6 +35,4 @@ Shape:
 - Preserve genuinely useful technical rationale (cross-browser quirks, deliberate tradeoffs, deferred work) since that's exactly what a reviewer needs and won't get from the diff alone.
 - Skip changes that are purely internal tooling/process unless the user asks for full coverage.
 
-## Do NOT commit `<TICKET>.md`
-
-The MR description file is a working artifact for the PR, not part of the branch history. If it would be swept into a `git commit` (e.g. a broad `git add .`), leave it staged or excluded on purpose, and say so. After writing the file, report its path (e.g. `ABC-123.md` at the repo root).
+After writing the file, report its path.

@@ -11,7 +11,7 @@ Target: $ARGUMENTS
 
 - **No path or ID given** → review the current changes: the uncommitted working-tree diff if the tree is dirty, otherwise the current branch vs its merge-base with the default branch (what `pull` just produced). This is the common case — "review what I just built."
 - **A path** (file or directory) → review that code as it stands, not just a diff. Use this for green-up passes on existing code.
-- **A feature ID** → review that feature's diff (`feature/<ID>` vs its merge-base).
+- **A feature ID** → review that feature's diff (its branch vs its merge-base).
 - **`fix`** anywhere in the arguments → apply mode (see §5). Without it, change nothing.
 
 If the target is empty (clean tree, no diff, no path) → say so and stop. Nothing to tamp.

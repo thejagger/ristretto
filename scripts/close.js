@@ -95,9 +95,17 @@ function readInput(file) {
   try { text = fs.readFileSync(file === null ? 0 : file, 'utf8'); } catch (e) {
     fail(2, file === null ? `cannot read the input on stdin (${e.message}) - pass --input <file>` : `cannot read the input ${file} (${e.message})`);
   }
-  try { return JSON.parse(text.replace(/^﻿/, '')); } catch (e) {
+  text = text.replace(/^﻿/, '');
+  try { return JSON.parse(text); } catch (e) {
+    try { return JSON.parse(keepStrayBackslashes(text)); } catch { /* the first error names the real fault */ }
     fail(2, `input is not valid JSON (${e.message}) - it is {evidence, decisions, findings, escalated}`);
   }
+}
+
+// Evidence quotes regexes and Windows paths: a `\w` or `C:\work` typed into the JSON meant a
+// backslash. Every backslash that starts no JSON escape is kept as one; pairs are left alone.
+function keepStrayBackslashes(text) {
+  return text.replace(/\\(u[0-9a-fA-F]{4}|[\s\S]?)/g, (m, next) => (/^(?:u[0-9a-fA-F]{4}|["\\/bfnrt])$/.test(next) ? m : `\\\\${next}`));
 }
 
 function main(argv) {

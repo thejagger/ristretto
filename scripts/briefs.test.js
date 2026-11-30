@@ -211,7 +211,10 @@ for (const f of [...COMMANDS, ...BRIEFS]) {
 const pull = read('commands/pull.md');
 // +24 more on 2026-11-21 (cap 1975): the no-test evidence forms and the unrun slow suite.
 // +38 on 2026-11-21 (cap +50): the report's `setup:` line, and that a build never edits the setup itself.
-assert.ok(words(pull) < 1975, `pull.md is ${words(pull)} words — was 8961`);
+// +35 on 2026-11-30 (cap 2010), from a week of real use: the review is scoped to the feature, a new
+// branch is named as the repo names its own, prep's plan commit folds into the feature's, and the
+// close input is written with the Write tool. The MR offer went.
+assert.ok(words(pull) < 2010, `pull.md is ${words(pull)} words — was 8961`);
 assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, not restate it');
 assert.ok(/gate\.js" arm/.test(pull) && /gate\.js" disarm/.test(pull), 'pull must arm and disarm through gate.js');
 assert.ok(/gate\.js" state/.test(pull) && /gate\.js" verify/.test(pull), 'pull must run the state pre-flight and verify');
@@ -228,6 +231,15 @@ assert.ok(step(/^## \d+\. Prove/m) < step(/^## \d+\. Review/m) && step(/^## \d+\
 // pullEffortByTier
 assert.ok(pull.includes('`/code-review medium') || /medium/.test(pull), 'easy features review at medium');
 assert.ok(/\/code-review <level> <absolute path/.test(pull) && /`high`/.test(pull) && /`medium`/.test(pull), 'the review names its level by tier and the repo path');
+// A brew on 2026-11-27 reviewed whole repos until the owner ruled it mid-run: the target is the feature.
+assert.ok(pull.includes("<absolute path of this repo> — scope: only this feature's work, `git -C <repo> diff HEAD` plus its new untracked files"), "the review is scoped to the feature's own work, not the repo");
+// 19 closes in one week were refused and written again: a heredoc broke on the evidence's quotes.
+assert.ok(pull.includes('close-<FEATURE-ID>.json` with the Write tool, never a shell heredoc'), 'the close input is written with the Write tool');
+// One commit per feature: prep's own unpushed plan commit is folded in, nothing else is amended.
+assert.ok(pull.includes('commit and `git branch -r --contains HEAD` prints nothing, commit with `--amend`'), "the close folds prep's unpushed plan commit into the feature's");
+assert.ok(read('briefs/after-build.md').includes('--amend --no-edit') && read('skills/confirm/SKILL.md').includes('commit --amend --no-edit'), "ticked boxes fold into the feature's unpushed commit too");
+// A branch is named as the repo names its own: both UI repos use the bare ticket key.
+for (const c of ['commands/pull.md', 'commands/prep.md']) assert.ok(read(c).includes('git branch -r --sort=-committerdate') && read(c).includes('else `feature/<FEATURE-ID>`'), `${c} names a new branch as the repo names its own`);
 // pullStashNamesPaths — a blocked unattended pull parks only its own files, never the user's.
 assert.ok(/git stash push/.test(pull) && /ristretto <ID> blocked/.test(pull) && /left alone/.test(pull),
   'a blocked unattended pull parks its own paths in a named stash, never the left-alone files');
@@ -309,7 +321,14 @@ assert.ok(!/prep \+ pull/i.test(read('README.md')), 'README.md must not describe
 //     brewer; nothing names what slim-core phases 3–5 cut.
 assert.ok(read('commands/help.md').split(/\r?\n/).length <= 25, 'help.md fits a screen — 25 lines at most');
 assert.ok(!fs.existsSync(path.join(ROOT, 'scripts/strata.mjs')), 'the docs/code split is gone');
-assert.ok(/briefs\/mr\.md/.test(pull), 'pull offers the MR description');
+// The MR description is the user's to ask for (2026-11-30): never offered, never listed, and its
+// file is out of git — one sat untracked at two repo roots for four days and became a finding.
+assert.ok(pull.includes("An MR description is never offered: only on the user's own request") && /briefs\/mr\.md/.test(pull), 'pull writes an MR description only on request');
+assert.ok(!pull.includes('the offer from step 13'), 'pull offers nothing at its end');
+assert.ok(!read('commands/brew.md').includes('MR description'), "the brewer's report does not raise the MR description");
+assert.ok(read('briefs/mr.md').includes('.ristretto/<TICKET>.md') && !read('briefs/mr.md').includes('repo root'), 'the MR description file lives in .ristretto/, not at the repo root');
+// "you said 3 left open and 4 left open but i couldnt find them anywhere" (2026-11-27).
+assert.ok(read('commands/brew.md').includes('name each one in a line, or link the plan whose'), 'the brewer names open findings, never only counts them');
 assert.ok(!/deep/.test((read('commands/prep.md').match(/^argument-hint:.*$/m) || [''])[0]), 'prep has no deep flag');
 // v1 board (spec 2026-11-20): prep's marker lines are what the pane pins (hooks/board-pins.mjs).
 for (const marker of ['`decided: <topic> → <ruling>`', '`open: <topic> — <the question>`', '`found: <one fact>`']) {
@@ -336,7 +355,7 @@ assert.ok(/direct subfolders/.test(read('commands/status.md')), 'status reads th
   const blockedStep = pull.slice(pull.search(/^## 12\. Blocked/m), pull.search(/^## 13\./m));
   assert.ok(blockedStep.indexOf('git stash push') >= 0 && blockedStep.indexOf('git stash push') < blockedStep.indexOf('Then set the roadmap row'), 'stash first, then set the row');
   assert.ok(/never `docs\/ristretto\/roadmap\.md`/.test(blockedStep) && /`\.ristretto\.json`/.test(blockedStep), 'the stash never holds the roadmap or .ristretto.json');
-  assert.ok(/the offer from step 13, then the last line/.test(pull), 'unattended prints the MR offer, then the last line');
+  assert.ok(/Unattended: the report, then the last line from the box above/.test(pull), 'unattended prints the report, then the last line');
   assert.ok(/contract: <repo>@<hash>:<file>/.test(brew), 'the brewer sends the snapshot in pull\'s own argument form');
   assert.ok(/dirty[^\n]*person/i.test(brew), 'a dead session\'s dirty tree is named for a person, not re-pulled into a stop');
   // A blocked pull is the brewer's to solve before the user's: a criterion that real data contradicted held a flight for five hours (2026-11-11).
