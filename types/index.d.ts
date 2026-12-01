@@ -40,15 +40,16 @@ export type BoardLive = {
   gate: { since: number; red: boolean } | null
   armed: boolean
   unattended?: boolean
-  // A builder subagent runs it: the main agent's turns are not its own.
-  agent?: boolean
 }
+// One run this session knows (board.tsx): `agent` is 'main' for the main agent's own pull, a
+// builder's agent id, or `?<root>` for one taken up from its arm; `root` the repo it is at work in.
+export type BoardWork = { agent: string; root: string | null; live: BoardLive }
 // The branch the session is on (board-branch.mjs): `ids` null when nothing can be scoped to it.
 export type BoardBranch = { name: string; base: string | null; ids: string[] | null; lastBrew: string; onDefault?: boolean }
 // The full-suite verdict as the Branch card reads it: green or red only while it proves the code there.
 export type BoardSuite = { state: 'green' | 'red' | 'unproven'; text: string; failing: string }
 // The run a pulling session leaves in its repo's .ristretto/at-work.json (board-atwork.mjs).
-export type BoardAtWork = { v: 1; session: string; id: string; command: string | null; unattended: boolean; title: string; startedAt: number; phase: string | null; step: string; red: boolean; effort: { name: string; state: string; progress?: number }[]; beat: number; endedAt: number | null }
+export type BoardAtWork = { v: 1; session: string; id: string; command: string | null; unattended: boolean; title: string; startedAt: number; phase: string | null; step: string; red: boolean; effort: { name: string; state: string; progress?: number }[]; beat: number; endedAt: number | null; armed?: boolean; steps?: Record<string, number>; at?: { step: string; since: number } | null }
 // One repo the board shows (board-timeline.mjs): `folder` null for the session's own repo.
 export type BoardRepo = {
   folder: string | null
@@ -62,8 +63,6 @@ export type BoardRepo = {
   age: string | null
 }
 export type BoardRole = { role: string; model: string; startedAt: number; endedAt: number | null }
-// The run in progress, as the drawing needs it: which feature, since when.
-export type BoardStarted = { id: string; startedAt: number; steps?: Record<string, number>; at?: { step: string; since: number } | null }
 // v1: prep running in this session, and what its answers pinned (board-pins.mjs).
 // `kind: 'init'` is /ristretto:init talking the setup through the same way (2026-11-21).
 export type BoardPrep = { startedAt: number; id: string | null; kind?: 'prep' | 'init' }
@@ -74,15 +73,14 @@ declare module 'claude-code' {
     ristretto: {
       repos: BoardRepo[]
       siblings: Record<string, Record<string, BoardStatus>>
-      ownRec: BoardAtWork | null
-      live: BoardLive | null
+      work: BoardWork[]
       run: BoardRun | null
       runs: BoardRecord[]
       roles: Record<string, BoardRole[]>
-      started: BoardStarted | null
       paneOpen: boolean
       prep: BoardPrep | null
       pins: BoardPins
+      decided: Record<string, BoardPins>
       drawnAt: number
     }
   }

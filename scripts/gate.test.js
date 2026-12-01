@@ -23,7 +23,7 @@ const STALL = `node -e "console.log('starting'); setTimeout(()=>{}, 60000)"`;
 const VERY_SLOW = `node -e "let n=0; const t=setInterval(()=>{console.log('tick'+(++n)); if(n>31){clearInterval(t); process.exit(0);}}, 250)"`;
 
 function gate(dir, mode, stdin = '{}', env = {}, arg) {
-  return spawnSync(process.execPath, arg ? [GATE, mode, arg] : [GATE, mode], {
+  return spawnSync(process.execPath, arg ? [GATE, mode, ...[].concat(arg)] : [GATE, mode], {
     input: stdin,
     encoding: 'utf8',
     // Cleared by default, not just spread from the parent: this suite is itself often run from
@@ -1680,9 +1680,10 @@ assert.ok(/NEW test failure/.test(r.stderr) && /before this change/.test(r.stder
 
 // 157. `arm builder`: the main agent's Stop is not gated, a subagent's stop still is.
 dir = tmpRepo(JSON.stringify({ gates: { lint: FAIL } }));
-r = gate(dir, 'arm', '{}', { CLAUDE_CODE_SESSION_ID: 'sess-brew' }, 'builder');
+r = gate(dir, 'arm', '{}', { CLAUDE_CODE_SESSION_ID: 'sess-brew' }, ['builder', 'web-order-title']);
 assert.strictEqual(r.status, 0, 'arm builder arms: ' + r.stderr);
 assert.strictEqual(fs.readFileSync(path.join(dir, '.ristretto', 'pulling'), 'utf8'), 'sess-brew', 'the marker still holds the session id alone');
+assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, '.ristretto', 'builder'), 'utf8')), { session: 'sess-brew', id: 'web-order-title' }, 'the builder file names the feature, for the board at a folder');
 r = gate(dir, 'full', JSON.stringify({ session_id: 'sess-brew' }));
 assert.strictEqual(r.status, 0, 'the brewer\'s own Stop is not gated while a builder subagent pulls - got: ' + r.stderr);
 r = gate(dir, 'full', JSON.stringify({ session_id: 'sess-brew' }), {}, 'subagent');

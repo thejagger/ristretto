@@ -30,6 +30,33 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(a.recordOf({ ...live, phase: 'review' }, { session: 's1', title: '', now: 500, prev: r }).startedAt, 100);
   assert.strictEqual(a.recordOf({ ...live, id: 'other' }, { session: 's1', title: '', now: 500, prev: r }).startedAt, 500);
 
+  // What each step took (2026-11-24): the record carries it, so every board draws it on the
+  // run's card. `at` is the step the run is in and since when; leaving a step adds its time.
+  assert.deepStrictEqual([r.steps, r.at], [{}, { step: 'build', since: 100 }]);
+  const same = a.recordOf(live, { session: 's1', title: '', now: 400, prev: r });
+  assert.deepStrictEqual([same.steps, same.at], [{}, { step: 'build', since: 100 }], 'the same step keeps its start');
+  const proving = a.recordOf({ ...live, phase: 'proving' }, { session: 's1', title: '', now: 700, prev: same });
+  assert.deepStrictEqual([proving.steps, proving.at], [{ build: 600 }, { step: 'prove', since: 700 }]);
+  // A fix round is review still: no step is left. Back in a step, its time adds up.
+  const review = a.recordOf({ ...live, phase: 'review' }, { session: 's1', title: '', now: 1000, prev: proving });
+  const fixing = a.recordOf({ ...live, phase: 'fixing' }, { session: 's1', title: '', now: 1500, prev: review });
+  assert.deepStrictEqual([fixing.steps, fixing.at], [{ build: 600, prove: 300 }, { step: 'review', since: 1000 }]);
+  // Stopped, the run is in no step: the one it left is counted, and resumed it counts on.
+  const cut = a.recordOf({ ...live, phase: 'interrupted' }, { session: 's1', title: '', now: 2000, prev: fixing });
+  assert.deepStrictEqual([cut.steps, cut.at, cut.step], [{ build: 600, prove: 300, review: 1000 }, null, 'stopped']);
+  const back = a.recordOf({ ...live, phase: 'review' }, { session: 's1', title: '', now: 5000, prev: cut });
+  const closed = a.endedOf(back, 5200);
+  assert.deepStrictEqual([closed.steps, closed.at, closed.endedAt], [{ build: 600, prove: 300, review: 1200 }, null, 5200], 'the end closes the step it was in');
+  // Another feature, or a record that had ended, starts its steps over; a record written
+  // before steps were kept reads as none.
+  assert.deepStrictEqual(a.recordOf({ ...live, id: 'other' }, { session: 's1', title: '', now: 900, prev: proving }).steps, {});
+  assert.deepStrictEqual(a.recordOf(live, { session: 's1', title: '', now: 6000, prev: closed }).steps, {});
+  const old = { ...r };
+  delete old.steps;
+  delete old.at;
+  assert.deepStrictEqual(a.recordOf({ ...live, phase: 'proving' }, { session: 's1', title: '', now: 900, prev: old }).steps, {});
+  assert.deepStrictEqual(a.endedOf(old, 900).steps, {});
+
   // sameShown ignores the heartbeat; needsBeat after a minute.
   assert.ok(a.sameShown(r, { ...r, beat: 999 }));
   assert.ok(!a.sameShown(r, { ...r, step: 'review' }));
@@ -44,6 +71,12 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(a.judge(r, { owner: 's1', markerExists: true, now: 100 + a.STALE_MS }).state, 'stopped');
   assert.strictEqual(a.judge(r, { owner: null, markerExists: false, now: 101 }).state, 'stopped');
   assert.strictEqual(a.judge(r, { owner: 's2', markerExists: true, now: 101 }).state, 'stopped');
+  // A pull is at work before it arms (its steps 0 to 4, pull.md arms at 5): with no marker yet
+  // its fresh record runs, quiet it stops.
+  const early = { ...r, armed: false };
+  assert.strictEqual(a.judge(early, { owner: null, markerExists: false, now: 101 }).state, 'running');
+  assert.strictEqual(a.judge(early, { owner: null, markerExists: false, now: 100 + a.STALE_MS }).state, 'stopped');
+  assert.strictEqual(a.judge(early, { owner: 's2', markerExists: true, now: 101 }).state, 'stopped');
   const ended = a.endedOf(r, 200);
   assert.strictEqual(ended.endedAt, 200);
   assert.strictEqual(a.judge(ended, { owner: null, markerExists: false, now: 300 }).state, 'ended');

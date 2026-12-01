@@ -38,16 +38,10 @@ function ctxOf(repo, repos, opts) {
   };
 }
 
-// What runs: every repo's record from another session, and this session's own record for its repo.
-function workOf(repos, opts) {
-  const out = [];
-  for (const repo of repos) {
-    const mine = opts.own && opts.own.rec && opts.own.folder === repo.folder ? opts.own.rec : null;
-    const theirs = repo.atWork && (repo.atWork.state === 'running' || repo.atWork.state === 'stopped') && repo.atWork.rec.session !== opts.session ? repo.atWork : null;
-    for (const [state, rec] of [mine ? ['running', mine] : null, theirs ? [theirs.state, theirs.rec] : null].filter(Boolean)) out.push({ repo, state, rec });
-  }
-  return out;
-}
+// What runs: every repo's record, this session's runs and other sessions' alike.
+const workOf = (repos) => repos
+  .filter((repo) => repo.atWork && (repo.atWork.state === 'running' || repo.atWork.state === 'stopped'))
+  .map((repo) => ({ repo, state: repo.atWork.state, rec: repo.atWork.rec }));
 
 function workRow({ repo, state, rec }, repos, opts) {
   const row = repo.board.rows.find((r) => r.id === rec.id);
@@ -65,6 +59,7 @@ function workRow({ repo, state, rec }, repos, opts) {
     since: state === 'stopped' ? rec.beat : null,
     red: !!rec.red,
     effort: rec.effort,
+    steps: rec.steps ?? {},
     startedAt: rec.startedAt,
     state,
     label: rec.unattended ? 'unattended' : '',
@@ -78,7 +73,7 @@ function workRow({ repo, state, rec }, repos, opts) {
 export function storyOf(repos, opts = {}) {
   const shown = repos.filter((r) => !r.board.error);
   const view = shown.some(offBase) ? 'branch' : 'base';
-  const runs = workOf(shown, opts);
+  const runs = workOf(shown);
   const work = runs.map((w) => workRow(w, shown, opts));
   const busy = (repo, id) => runs.some((w) => w.repo === repo && w.rec.id === id && w.state === 'running');
   const done = [], blocked = [], checks = [], taken = [], free = [], held = [], boxes = {};

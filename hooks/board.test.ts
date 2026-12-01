@@ -190,6 +190,21 @@ async function holdsTheLook(ui: any, where: string) {
   }
   for (const src of await svgs(ui)) if (src.length > 131072) throw new Error(`${where}: an SVG of ${src.length} chars`)
 }
+// What the board believes about the run at work: the first one that has its feature.
+const liveOf = (w: World) => ((w.state?.work ?? []) as any[]).find(r => r.live.id)?.live ?? null
+const recAt = (w: World, folder = '') => JSON.parse(w.files[`${folder ? `${folder}/` : ''}.ristretto/at-work.json`])
+// A builder's arm in a repo: the marker and the feature it named, as `gate.js arm builder <id>` leaves them.
+const arm = (w: World, id: string, folder = '', at = NOW) => {
+  const dir = `${folder ? `${folder}/` : ''}.ristretto`
+  w.files[`${dir}/pulling`] = w.session
+  w.files[`${dir}/builder`] = JSON.stringify({ session: w.session, id })
+  w.mtimes = { ...w.mtimes, [`${dir}/pulling`]: at }
+}
+const disarm = (w: World, folder = '') => {
+  const dir = `${folder ? `${folder}/` : ''}.ristretto`
+  delete w.files[`${dir}/pulling`]
+  delete w.files[`${dir}/builder`]
+}
 const pull = async ($: any, clock: any, id: string) => {
   await $.command.run({ command: 'ristretto:pull', args: `${id} unattended` } as any).catch(() => {})
   await $.tool.call({ tool: 'Agent', prompt: `> PLANNER for ristretto feature **${id}**`, description: 'plan', subagent_type: 'general-purpose' } as any).catch(() => {})
@@ -261,16 +276,18 @@ describe('one repo: the four views (v1)', () => {
     await displayOnly(ui, 'brew')
   })
 
-  test('pull: the step as a word, the five steps in their colours, what to test after', async ($, on) => {
+  test('an attended pull is a brew of one card: its step, the steps in their colours, what to test after', async ($, on) => {
     const w = world()
     w.files['docs/ristretto/plans/p1.md'] = '- Acceptance:\n  - [ ] [human] look at it\n    how: open the pane\n'
     const clock = await start($, on, w)
     await attended($, clock, 'p1')
     const ui = await mount($)
     const t = await texts(ui)
-    expect((await ui.findAll({ type: 'Svg' }))[0].props.alt).toContain('BUILD')
+    const all = await ui.findAll({ type: 'Svg' })
+    expect(all[0].props.alt).toContain('ristretto pull')
+    expect(all.some((s: any) => /^BUILD, step 2 \/ 5$/.test(s.props.alt))).toBe(true)
     for (const [name, hex] of Object.entries(DARK_STEPS)) {
-      const el = (await ui.findAll({ type: 'Text' })).find((x: any) => x.text === name.toUpperCase())
+      const el = (await ui.findAll({ type: 'Text' })).find((x: any) => x.text === name)
       expect(el?.props.color).toBe(hex)
     }
     expect(t).toContain('FOR YOU, AFTER')
@@ -279,12 +296,26 @@ describe('one repo: the four views (v1)', () => {
     await displayOnly(ui, 'pull')
   })
 
-  test('pull on a light theme: the step names in the light inks', async ($, on) => {
+  test('a pull on a light theme: the step names in the light inks', async ($, on) => {
     const clock = await start($, on, world(), 'light')
     await attended($, clock, 'p1')
     const ui = await mount($)
-    const el = (await ui.findAll({ type: 'Text' })).find((x: any) => x.text === 'REVIEW')
+    const el = (await ui.findAll({ type: 'Text' })).find((x: any) => x.text === 'review')
     expect(el?.props.color).toBe('#6B4FC0')
+  })
+
+  test('what was decided for the person is pinned under its card: the brewer\'s rulings, the planner\'s', async ($, on) => {
+    const w = world()
+    w.agents = [{ id: 'b1', status: 'running' }]
+    await start($, on, w)
+    await $.tool.call({ tool: 'Agent', prompt: 'You are the builder for p1 in /repo. Your whole task: /ristretto:pull p1 unattended\ndecided: Rows → Even\n', description: 'build p1', subagent_type: 'general-purpose', run_in_background: true } as any).catch(() => {})
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b1' } as any).catch(() => {})
+    expect(w.state!.decided.p1.points).toEqual([{ topic: 'Rows', question: '', ruling: 'Even' }])
+    const t = await texts(await mount($))
+    for (const s of ['DECIDED FOR YOU', 'Rows', 'Even']) expect(t).toContain(s)
+    // The run over, its rulings are the plan's to show.
+    await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', agentId: 'b1' } as any).catch(() => {})
+    expect(w.state!.decided).toEqual({})
   })
 
   test('prep: what is decided, what is open, what was found', async ($, on) => {
@@ -316,8 +347,8 @@ describe('one repo: the four views (v1)', () => {
     await attended($, clock, 'p1')
     ui = await mount($, 'terminal')
     const t = await texts(ui)
-    expect(t).toContain('PULL BUILD')
-    expect(t).toContain('● build')
+    expect(t).toMatch(/^PULL \d+ \/ \d+ · RUNNING/)
+    expect(t).toContain('● p1 · BUILD 2 / 5')
   })
 
   test('brew detection by the orchestrating marker is gone', async ($, on) => {
@@ -612,18 +643,20 @@ describe('v1: the steps, prep and its pins', () => {
     await $.command.run({ command: 'ristretto:pull', args: 'p1' } as any).catch(() => {})
     await $.tool.call({ tool: 'Agent', prompt: '> IMPLEMENTER for ristretto feature **p1**', description: 'build', subagent_type: 'general-purpose' } as any).catch(() => {})
     await clock.settle()
-    expect(clock.w.state!.live.phase).toBe('coding')
+    expect(liveOf(clock.w).phase).toBe('coding')
     await clock.advance(60000)
     await $.tool.call({ tool: 'Bash', command: 'node "/p/scripts/gate.js" verify' } as any).catch(() => {})
-    expect(clock.w.state!.live.phase).toBe('proving')
+    expect(liveOf(clock.w).phase).toBe('proving')
     await $.tool.call({ tool: 'Skill', skill: 'code-review', args: 'high /repo' } as any).catch(() => {})
-    expect(clock.w.state!.live.phase).toBe('review')
+    expect(liveOf(clock.w).phase).toBe('review')
     await $.tool.call({ tool: 'Bash', command: 'node "/p/scripts/close.js" p1 --input .ristretto/close-p1.json' } as any).catch(() => {})
-    expect(clock.w.state!.live.phase).toBe('closing')
-    // The time each step took is kept for the drawing, by step name.
-    const started = clock.w.state!.started
-    expect(started.id).toBe('p1')
-    expect(Object.keys(started.steps ?? {})).toContain('build')
+    expect(liveOf(clock.w).phase).toBe('closing')
+    // The time each step took is in the run's record, by step name, and on its card.
+    const rec = recAt(clock.w)
+    expect(rec.id).toBe('p1')
+    expect(rec.steps.build).toBe(60000)
+    expect(rec.at.step).toBe('close')
+    expect(await texts(await mount($))).toContain('build 1m')
   })
 
   test('a typed /code-review is a review too', async ($, on) => {
@@ -632,7 +665,7 @@ describe('v1: the steps, prep and its pins', () => {
     await $.tool.call({ tool: 'Agent', prompt: '> IMPLEMENTER for ristretto feature **p1**', description: 'build', subagent_type: 'general-purpose' } as any).catch(() => {})
     await clock.settle()
     await $.command.run({ command: 'code-review', args: 'high /repo' } as any).catch(() => {})
-    expect(clock.w.state!.live.phase).toBe('review')
+    expect(liveOf(clock.w).phase).toBe('review')
   })
 
   test('prep pins what its answers decide; a subagent pins nothing', async ($, on) => {
@@ -657,28 +690,227 @@ describe('v1: the steps, prep and its pins', () => {
     expect(w.state!.pins.points).toEqual([])
   })
 
-  test('at a folder, a builder\'s run ends when the brewer\'s turn ends after its close', async ($, on) => {
-    const { w } = await start($, on, folder())
+  // One path for every run (2026-11-24): what ends an armed run is its arm going away, at a
+  // repo and at a folder alike; no turn's end does.
+  test('at a folder, a builder\'s run ends when its arm goes, not when the brewer\'s turn ends', async ($, on) => {
+    const w = folder()
+    delete w.files['web/.ristretto/at-work.json']
+    delete w.files['web/.ristretto/pulling']
+    w.agents = [{ id: 'b1', status: 'running' }]
+    const clock = await start($, on, w)
     await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'web-flat-rate-orders unattended', agentId: 'b1' } as any).catch(() => {})
+    arm(w, 'web-flat-rate-orders', 'web')
+    await clock.advance(5000)
+    await clock.settle()
     await $.tool.call({ tool: 'Bash', command: 'node "/p/scripts/close.js" web-flat-rate-orders --input x', agentId: 'b1' } as any).catch(() => {})
-    expect(w.state!.live.phase).toBe('closing')
-    await $.turn.complete(turnEnd('pulled: web-flat-rate-orders abc') as any).catch(() => {})
-    expect(w.state!.live).toBe(null)
+    expect(recAt(w, 'web')).toMatchObject({ phase: 'closing', endedAt: null })
+    await $.turn.complete(turnEnd('☕ brew · 0 of 3') as any).catch(() => {})
+    expect(recAt(w, 'web').endedAt).toBeNull()
+    disarm(w, 'web')
+    await clock.advance(5000)
+    await clock.settle()
+    expect(recAt(w, 'web').endedAt).not.toBeNull()
+    expect(w.state!.work).toEqual([])
+  })
+
+  // Seen live (sisi, 2026-11-23): two builders at work at the folder, the board said 0 running.
+  test('at a folder, each builder\'s run is left in its repo and both count as running', async ($, on) => {
+    const w = folder()
+    delete w.files['web/.ristretto/at-work.json']
+    delete w.files['web/.ristretto/pulling']
+    w.agents = [{ id: 'b1', status: 'running' }, { id: 'b2', status: 'running' }]
+    const clock = await start($, on, w)
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'web-order-title unattended', agentId: 'b1' } as any).catch(() => {})
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'api-special-case-rules unattended', agentId: 'b2' } as any).catch(() => {})
+    // Before a pull arms (its steps 0 to 4) its run is there already, with no marker.
+    expect(recAt(w, 'web')).toMatchObject({ session: 's1', id: 'web-order-title', armed: false, endedAt: null })
+    expect(recAt(w, 'api')).toMatchObject({ session: 's1', id: 'api-special-case-rules', armed: false, endedAt: null })
+    // Both arm (pull's step 5): each run moves on to build. Then b1's planner takes it to plan.
+    arm(w, 'web-order-title', 'web', NOW + 4000)
+    arm(w, 'api-special-case-rules', 'api', NOW + 4000)
+    await clock.advance(5000)
+    await clock.settle()
+    expect(recAt(w, 'api')).toMatchObject({ phase: 'coding', armed: true })
+    await $.tool.call({ tool: 'Agent', prompt: '> PLANNER for ristretto feature **web-order-title**', description: 'plan', subagent_type: 'general-purpose', agentId: 'b1', run_in_background: true } as any).catch(() => {})
+    expect(recAt(w, 'web')).toMatchObject({ phase: 'planning', armed: true })
+    const ui = await mount($)
+    expect((await svgs(ui)).join('\n')).toContain('2 running')
+    // A feature at work is not offered as next.
+    expect(await texts(ui)).not.toContain('next · web · web-order-title')
+    // A builder's close disarms its repo: its own run ends, and only its own.
+    disarm(w, 'web')
+    await clock.advance(5000)
+    await clock.settle()
+    expect(recAt(w, 'web').endedAt).not.toBeNull()
+    expect(recAt(w, 'api').endedAt).toBeNull()
+  })
+
+  test('at a folder, a reload takes a builder still running up again and ends the others', async ($, on) => {
+    const w = folder()
+    delete w.files['web/.ristretto/at-work.json']
+    delete w.files['web/.ristretto/pulling']
+    await start($, on, w)
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'web-order-title unattended', agentId: 'b1' } as any).catch(() => {})
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'api-special-case-rules unattended', agentId: 'b2' } as any).catch(() => {})
+    w.agents = [{ id: 'b1', status: 'running' }, { id: 'b2', status: 'killed' }]
+    await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true } as any)
+    expect(JSON.parse(w.files['api/.ristretto/at-work.json']).endedAt).not.toBeNull()
+    expect(JSON.parse(w.files['web/.ristretto/at-work.json']).endedAt).toBeNull()
+    await $.turn.complete(turnEnd('', { agentId: 'b1' }) as any).catch(() => {})
+    expect(JSON.parse(w.files['web/.ristretto/at-work.json']).endedAt).not.toBeNull()
+  })
+
+  test('at a folder, a builder the board never saw start is taken up from its arm, and ends with it', async ($, on) => {
+    const w = folder()
+    delete w.files['web/.ristretto/at-work.json']
+    w.files['web/.ristretto/pulling'] = 's1'
+    w.files['web/.ristretto/builder'] = JSON.stringify({ session: 's1', id: 'web-order-title' })
+    w.agents = [{ id: 'b9', status: 'running' }]
+    const clock = await start($, on, w)
+    expect(JSON.parse(w.files['web/.ristretto/at-work.json'])).toMatchObject({ session: 's1', id: 'web-order-title', step: 'build', endedAt: null })
+    expect((await svgs(await mount($))).join('\n')).toContain('1 in build')
+    // Its close disarms: the marker and the arm go, and so does its run.
+    delete w.files['web/.ristretto/pulling']
+    delete w.files['web/.ristretto/builder']
+    await clock.advance(5000)
+    await clock.settle()
+    expect(JSON.parse(w.files['web/.ristretto/at-work.json']).endedAt).not.toBeNull()
+  })
+
+  test('at a folder, an arm left by a builder that is gone is not taken up', async ($, on) => {
+    const w = folder()
+    delete w.files['web/.ristretto/at-work.json']
+    w.files['web/.ristretto/pulling'] = 's1'
+    w.files['web/.ristretto/builder'] = JSON.stringify({ session: 's1', id: 'web-order-title' })
+    w.agents = []
+    await start($, on, w)
+    expect(w.files['web/.ristretto/at-work.json']).toBeUndefined()
+  })
+
+  test('at a folder, a feature id on two roadmaps waits for the arm to name its repo', async ($, on) => {
+    const w = folder()
+    delete w.files['web/.ristretto/at-work.json']
+    delete w.files['web/.ristretto/pulling']
+    w.agents = [{ id: 'b1', status: 'running' }]
+    const clock = await start($, on, w)
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'dup unattended', agentId: 'b1' } as any).catch(() => {})
+    expect(w.files['api/.ristretto/at-work.json']).toBeUndefined()
+    expect(w.files['web/.ristretto/at-work.json']).toBeUndefined()
+    w.files['web/.ristretto/pulling'] = 's1'
+    w.files['web/.ristretto/builder'] = JSON.stringify({ session: 's1', id: 'dup' })
+    await clock.advance(5000)
+    await clock.settle()
+    expect(JSON.parse(w.files['web/.ristretto/at-work.json'])).toMatchObject({ id: 'dup', armed: true, endedAt: null })
+    expect(w.files['api/.ristretto/at-work.json']).toBeUndefined()
+    // Armed, its turn's end is not its end; its arm going is.
+    await $.turn.complete(turnEnd('', { agentId: 'b1' }) as any).catch(() => {})
+    expect(recAt(w, 'web').endedAt).toBeNull()
+    disarm(w, 'web')
+    await clock.advance(5000)
+    await clock.settle()
+    expect(recAt(w, 'web').endedAt).not.toBeNull()
+  })
+
+  // Seen live (ecolaw, 2026-11-24): 25 minutes in, a builder ended its turn while a background
+  // job of its own ran, and came back later. The board dropped its run at that turn's end, then
+  // drew PULL · STARTING with no feature from the marker still there.
+  test('an armed builder that ends a turn while its own background work runs keeps its run', async ($, on) => {
+    const w = world()
+    w.agents = [{ id: 'b1', status: 'running' }]
+    const clock = await start($, on, w)
+    await $.command.run({ command: 'ristretto:brew', args: '' } as any).catch(() => {})
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b1' } as any).catch(() => {})
+    arm(w, 'p1')
+    await clock.advance(5000)
+    await clock.settle()
+    const before = recAt(w)
+    expect(before).toMatchObject({ id: 'p1', phase: 'coding', armed: true, endedAt: null })
+    await clock.advance(300000)
+    w.agents = [{ id: 'b1', status: 'waiting' }]
+    await $.turn.complete(turnEnd('The suite runs in the background; I am waiting on it.', { agentId: 'b1' }) as any).catch(() => {})
+    await $.turn.complete(turnEnd('☕ brew · 0 of 3') as any).catch(() => {})
+    await clock.advance(5000)
+    await clock.settle()
+    expect(liveOf(w)).toMatchObject({ command: 'pull', id: 'p1', phase: 'coding', unattended: true })
+    expect(recAt(w)).toMatchObject({ id: 'p1', phase: 'coding', startedAt: before.startedAt, endedAt: null })
+    const chip = (await (await band($)).findAll({ type: 'Svg' }))[0].props.alt
+    for (const s of ['BREW', 'p1', 'BUILD']) expect(chip).toContain(s)
+    expect(chip).not.toContain('STARTING')
+    // The builder comes back and proves its build: the same run moves on.
+    w.agents = [{ id: 'b1', status: 'running' }]
+    await $.tool.call({ tool: 'Bash', command: 'node "/p/scripts/gate.js" verify', agentId: 'b1' } as any).catch(() => {})
+    const after = recAt(w)
+    expect(after).toMatchObject({ id: 'p1', phase: 'proving', startedAt: before.startedAt, endedAt: null })
+    expect(after.steps.build).toBeGreaterThan(300000)
+    // Its close disarms, and that ends the run.
+    disarm(w)
+    await clock.advance(5000)
+    await clock.settle()
+    expect(recAt(w).endedAt).not.toBeNull()
+    expect(liveOf(w)).toBe(null)
+  })
+
+  test('an armed builder that was stopped shows STOPPED, and holds its repo', async ($, on) => {
+    const w = world()
+    w.agents = [{ id: 'b1', status: 'running' }]
+    const clock = await start($, on, w)
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b1' } as any).catch(() => {})
+    arm(w, 'p1')
+    await clock.advance(5000)
+    await clock.settle()
+    w.agents = [{ id: 'b1', status: 'killed' }]
+    await $.turn.complete(turnEnd('', { agentId: 'b1', reason: 'aborted', isAborted: true }) as any).catch(() => {})
+    expect(recAt(w)).toMatchObject({ id: 'p1', phase: 'interrupted', step: 'stopped', endedAt: null })
+    const ui = await mount($)
+    const all = await ui.findAll({ type: 'Svg' })
+    expect(all[0].props.alt).toContain('STOPPED')
+    expect(all.some((s: any) => /^STOPPED, step/.test(s.props.alt))).toBe(true)
+    // Still its repo's feature at work: not offered as next.
+    expect(await texts(ui)).not.toContain('next · p1')
+  })
+
+  // Whatever the engine calls an agent that is not at work, the heartbeat follows the agent: a
+  // builder gone with its arm left goes quiet, reads as stopped once its record is stale, and
+  // runs again when it is back.
+  test('an armed builder that goes quiet reads as stopped, and as running when it resumes', async ($, on) => {
+    const w = world()
+    w.agents = [{ id: 'b1', status: 'running' }]
+    const clock = await start($, on, w)
+    await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b1' } as any).catch(() => {})
+    arm(w, 'p1')
+    await clock.advance(5000)
+    await clock.settle()
+    w.agents = [{ id: 'b1', status: 'completed' }]
+    await $.turn.complete(turnEnd('', { agentId: 'b1' }) as any).catch(() => {})
+    const left = recAt(w)
+    await clock.advance(16 * 60000)
+    await clock.settle()
+    expect(recAt(w)).toMatchObject({ beat: left.beat, endedAt: null })
+    const ui = await mount($)
+    expect(await texts(ui)).toContain('stopped after plan')
+    w.agents = [{ id: 'b1', status: 'running' }]
+    await clock.advance(5000)
+    await clock.settle()
+    await ui.drawn()
+    expect(recAt(w).beat).toBeGreaterThan(left.beat)
+    expect((await ui.findAll({ type: 'Svg' })).some((s: any) => /^BUILD, step 2 \/ 5$/.test(s.props.alt))).toBe(true)
   })
 
   // Seen live (ecolaw, 2026-11-20): a builder stopped while it planned, before it armed, so no
   // marker went away; the board kept a RUNNING brew and its heartbeat for good.
   test('a builder stopped before it armed: its end ends the run, the record says ended', async ($, on) => {
-    const { w } = await start($, on)
+    const w = world()
+    w.agents = [{ id: 'b1', status: 'running' }, { id: 'planner1', status: 'running', parentId: 'b1' }]
+    await start($, on, w)
     await $.command.run({ command: 'ristretto:brew', args: '' } as any).catch(() => {})
     await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b1' } as any).catch(() => {})
     await $.tool.call({ tool: 'Agent', prompt: '> PLANNER for ristretto feature **p1**', description: 'plan', subagent_type: 'general-purpose', agentId: 'b1', run_in_background: true } as any).catch(() => {})
-    expect(w.state!.live.id).toBe('p1')
+    expect(liveOf(w).id).toBe('p1')
     // A subagent of the builder ending is not the builder ending.
     await $.turn.complete(turnEnd('', { agentId: 'planner1' }) as any).catch(() => {})
-    expect(w.state!.live.id).toBe('p1')
+    expect(liveOf(w).id).toBe('p1')
     await $.turn.complete(turnEnd('', { agentId: 'b1', reason: 'aborted', isAborted: true }) as any).catch(() => {})
-    expect(w.state!.live).toBe(null)
+    expect(liveOf(w)).toBe(null)
     expect(JSON.parse(w.files['.ristretto/at-work.json']).endedAt).not.toBeNull()
   })
 
@@ -688,10 +920,10 @@ describe('v1: the steps, prep and its pins', () => {
     const { w } = await start($, on)
     await $.command.run({ command: 'ristretto:brew', args: '' } as any).catch(() => {})
     await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b1' } as any).catch(() => {})
-    expect(w.state!.live.id).toBe('p1')
+    expect(liveOf(w).id).toBe('p1')
     w.agents = [{ id: 'b1', status: 'killed' }]
     await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true } as any)
-    expect(w.state!.live).toBe(null)
+    expect(liveOf(w)).toBe(null)
     expect(JSON.parse(w.files['.ristretto/at-work.json']).endedAt).not.toBeNull()
   })
 
@@ -701,9 +933,9 @@ describe('v1: the steps, prep and its pins', () => {
     await $.tool.call({ tool: 'Skill', skill: 'ristretto:pull', args: 'p1 unattended', agentId: 'b2' } as any).catch(() => {})
     w.agents = [{ id: 'b2', status: 'running' }, { id: 'pl', status: 'running', parentId: 'b2' }]
     await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true } as any)
-    expect(w.state!.live.id).toBe('p1')
+    expect(liveOf(w).id).toBe('p1')
     await $.turn.complete(turnEnd('', { agentId: 'b2' }) as any).catch(() => {})
-    expect(w.state!.live).toBe(null)
+    expect(liveOf(w)).toBe(null)
   })
 
   test('on the desktop, which docks panes, prep opens the pane by itself', async ($, on) => {

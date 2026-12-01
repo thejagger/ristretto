@@ -1585,7 +1585,9 @@ async function main() {
       }
       fs.writeFileSync(markerPath, me);
       // A plain arm is a session's main agent pulling: whatever an earlier builder left goes.
-      if (ARG === 'builder') fs.writeFileSync(builderPath, me);
+      // A builder names its feature: the board at a folder reads it here to know which repo
+      // each of the brewer's builders is at work in (they all share the brewer's session).
+      if (ARG === 'builder') fs.writeFileSync(builderPath, JSON.stringify({ session: me, id: process.argv[4] || '' }));
       else { try { fs.unlinkSync(builderPath); } catch { /* none */ } }
     } catch (e) {
       console.error(`ristretto: could not arm — cannot write ${e.path || markerPath}: ${e.message}`);

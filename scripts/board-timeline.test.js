@@ -75,8 +75,8 @@ const { pathToFileURL } = require('url');
     assert.deepStrictEqual(st.checks.map((c) => `${c.tag}:${c.id}:${c.text}`), ['api:h1:a']);
   }
 
-  // atWork: another session's record, labelled by its repo; a stopped one says so; this
-  // session's own record wins over its own file; an ended run is not at work.
+  // atWork: every repo's record, this session's runs and other sessions' alike, labelled by its
+  // repo; a stopped one says so; an ended run is not at work.
   {
     const web = repo('web', [planned('web-order-title', { title: 'Bestelltitel' }), planned('web-lnw-number')], { ...brew({ head: 'feature/brew-2026-10-29', ids: [] }), plans: { 'web-order-title': { depends: ['api/api-order-title'], blockers: [] } }, atWork: { state: 'running', rec: rec('web-order-title') } });
     const api = repo('api', [done('api-order-title'), blocked('b1', 'x')], { ...brew({ ids: ['api-order-title'] }), atWork: { state: 'ended', rec: rec('api-order-title', { endedAt: 9 }) } });
@@ -91,10 +91,10 @@ const { pathToFileURL } = require('url');
     // Stopped: what it stopped after, and since when.
     const stop = t.storyOf([repo('web', [planned('w')], { atWork: { state: 'stopped', rec: rec('w', { beat: 0 }) } })], { now: 2 * 3600000 });
     assert.deepStrictEqual([stop.work[0].state, stop.work[0].step, stop.work[0].since], ['stopped', 'stopped after plan', 0]);
-    // This session's own record replaces what its file says.
-    const own = rec('w', { session: 's1', step: 'review' });
-    const mine = t.storyOf([repo(null, [planned('w')], { atWork: { state: 'running', rec: rec('w', { session: 's1' }) } })], { now: 0, session: 's1', own: { folder: null, rec: own } });
-    assert.deepStrictEqual([mine.work.length, mine.work[0].step], [1, 'review']);
+    // A single repo's own run is drawn from its record as any other: one path for every run.
+    const mine = t.storyOf([repo(null, [planned('w')], { atWork: { state: 'running', rec: rec('w', { session: 's1', unattended: false, step: 'review', steps: { plan: 5 } }) } })], { now: 0 });
+    assert.deepStrictEqual([mine.work.length, mine.work[0].tag, mine.work[0].step, mine.work[0].label, mine.work[0].steps], [1, null, 'review', '', { plan: 5 }]);
+    assert.deepStrictEqual(w.steps, {}, 'a record written before steps were kept has none');
   }
 
   // messages: no roadmap anywhere, or a single unreadable one.

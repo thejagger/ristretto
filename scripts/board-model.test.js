@@ -144,22 +144,28 @@ const ROOT = path.join(__dirname, '..');
     live = run([[{ kind: 'command', command: 'shot', args: 'f-3' }, 0]]);
     assert.strictEqual(live.armed, false);
     assert.strictEqual(m.fold(live, { kind: 'marker', state: 'none' }, 1).phase, 'starting', 'not armed yet: an absent marker is not an end');
-    assert.strictEqual(m.fold(live, { kind: 'main-turn-end' }, 2), null);
+    assert.strictEqual(m.fold(live, { kind: 'turn-end' }, 2), null);
 
-    // A pull a builder subagent runs: the brewer's own turn ending is not that run's end; its
-    // marker going away is.
-    live = m.fold(null, { kind: 'command', command: 'pull', args: 'f-4 unattended', agent: true }, 0);
-    assert.strictEqual(m.fold(live, { kind: 'main-turn-end' }, 1), live, 'a builder\'s pull outlives the brewer\'s turn, armed or not');
+    // One fold for every run (2026-11-24), the main agent's pull and a builder's alike: the
+    // turn-end is the end of a turn of the agent whose run it is. Before it armed, that is the
+    // run's end. Armed, it is not, whatever ended the turn (ecolaw: a builder ended a turn while
+    // its own background work ran, and came back); its marker going away is.
+    live = m.fold(null, { kind: 'command', command: 'pull', args: 'f-4 unattended' }, 0);
+    assert.strictEqual(live.agent, undefined, 'whose run it is, is the board\'s to know, not the fold\'s');
+    assert.strictEqual(m.fold(live, { kind: 'turn-end' }, 1), null, 'a builder that stops before it armed: its run is over');
     const built = m.fold(m.fold(live, { kind: 'marker', state: 'mine' }, 2), { kind: 'brief', role: 'planner', id: 'f-4' }, 3);
-    assert.deepStrictEqual([built.phase, built.unattended, built.agent], ['planning', true, true]);
-    assert.strictEqual(m.fold(built, { kind: 'main-turn-end' }, 4), built);
+    assert.deepStrictEqual([built.phase, built.unattended], ['planning', true]);
+    assert.strictEqual(m.fold(built, { kind: 'turn-end' }, 4), built, 'an armed run outlives its agent\'s turn');
+    const cut = m.fold(built, { kind: 'turn-end', interrupted: true }, 4);
+    assert.deepStrictEqual([cut.id, cut.phase, cut.armed], ['f-4', 'interrupted', true], 'a stopped agent\'s run is stopped, not over');
     assert.strictEqual(m.fold(built, { kind: 'marker', state: 'none' }, 5), null, 'the builder disarmed: the run ended');
+    assert.strictEqual(m.fold(built, { kind: 'run-end' }, 5), built, 'nothing but the marker ends an armed run');
 
     // brew with background subagents: no reports reach the hook, briefs alone advance it.
     live = run([
       [{ kind: 'command', command: 'brew', args: '' }, 0],
       [{ kind: 'marker', state: 'mine' }, 1],
-      [{ kind: 'main-turn-end' }, 2],
+      [{ kind: 'turn-end' }, 2],
       [{ kind: 'brief', role: 'planner', id: 'f-1' }, 3],
       [{ kind: 'brief', role: 'implementer', id: 'f-1' }, 4],
       [{ kind: 'brief', role: 'reviewer', id: 'f-1' }, 5],
@@ -176,14 +182,12 @@ const ROOT = path.join(__dirname, '..');
     live = m.fold(live, { kind: 'report', role: 'closer', verdict: 'closed' }, 10);
     assert.deepStrictEqual([live.id, live.phase], [null, 'starting'], 'between brew features');
 
-    // A run of this session's found armed with nothing seen (a hot reload mid-run).
-    // An unattended pull says so: the folder board labels the brewer's repo session by it.
+    // An unattended pull says so: the board labels the run by it.
     assert.strictEqual(m.fold(null, { kind: 'command', command: 'pull', args: 'x unattended' }, 0).unattended, true);
     assert.strictEqual(m.fold(null, { kind: 'command', command: 'pull', args: 'x' }, 0).unattended, false);
-    live = m.fold(null, { kind: 'marker', state: 'mine' }, 5);
-    assert.deepStrictEqual([live.command, live.id, live.phase, live.armed], [null, null, null, true]);
-    // Nothing running: gates, reports and turn ends change nothing.
-    for (const obs of [{ kind: 'gate-start' }, { kind: 'gate-end', red: true }, { kind: 'main-turn-end' }, { kind: 'marker', state: 'none' }]) {
+    // Nothing running: gates, reports, turn ends and a marker change nothing. A marker alone
+    // makes no run: a run with no feature is nothing to show (ecolaw: PULL · STARTING).
+    for (const obs of [{ kind: 'gate-start' }, { kind: 'gate-end', red: true }, { kind: 'turn-end' }, { kind: 'marker', state: 'none' }, { kind: 'marker', state: 'mine' }]) {
       assert.strictEqual(m.fold(null, obs, 1), null);
     }
   }
@@ -245,8 +249,11 @@ const ROOT = path.join(__dirname, '..');
     assert.deepStrictEqual(m.STEPS, ['plan', 'build', 'prove', 'review', 'close']);
     assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node "C:\\Users\\x\\ristretto\\scripts\\gate.js" verify' }), { kind: 'verify' });
     assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/gate.js" verify' }), { kind: 'verify' });
-    assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/close.js" a --input .ristretto/close-a.json' }), { kind: 'close' });
-    assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node C:\\p\\scripts\\close.js a --input x' }), { kind: 'close' });
+    assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/close.js" a --input .ristretto/close-a.json' }), { kind: 'close', id: 'a' });
+    assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node C:\\p\\scripts\\close.js a --input x' }), { kind: 'close', id: 'a' });
+    // A builder's arm names its feature: the board learns from it whose run the call is.
+    assert.deepStrictEqual(m.signalOf({ tool: 'Bash', command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/gate.js" arm builder web-order-title' }), { kind: 'arm', id: 'web-order-title' });
+    assert.strictEqual(m.signalOf({ tool: 'Bash', command: 'node scripts/gate.js arm builder' }), null);
     assert.deepStrictEqual(m.signalOf({ tool: 'Skill', skill: 'code-review' }), { kind: 'review' });
     assert.deepStrictEqual(m.signalOf({ tool: 'Skill', skill: 'engineering:code-review' }), { kind: 'review' });
     assert.strictEqual(m.signalOf({ tool: 'Bash', command: 'node scripts/gate.js arm' }), null);
@@ -265,6 +272,8 @@ const ROOT = path.join(__dirname, '..');
     assert.strictEqual(m.fold(run('fixing'), { kind: 'close' }, 5).phase, 'closing');
     assert.strictEqual(m.fold(null, { kind: 'verify' }, 5), null);
     assert.strictEqual(m.fold({ ...run('coding'), id: null }, { kind: 'close' }, 5).phase, 'coding', 'no feature, nothing to close');
+    assert.deepStrictEqual([m.fold({ ...run('coding'), id: null }, { kind: 'close', id: 'b' }, 5).id, m.fold(run('coding'), { kind: 'close', id: 'b' }, 5).id], ['b', 'a'], 'a run that never learned its feature takes it from its close');
+    assert.strictEqual(m.fold(run('coding'), { kind: 'arm', id: 'a' }, 5).phase, 'coding', 'the arm call moves nothing: the marker does');
 
     const e = m.effortOf(run('proving'), 'pull');
     assert.deepStrictEqual(e.phases.map((p) => [p.name, p.state]), [['plan', 'done'], ['build', 'done'], ['prove', 'current'], ['review', 'todo'], ['close', 'todo']]);
@@ -280,14 +289,12 @@ const ROOT = path.join(__dirname, '..');
     assert.strictEqual(m.fold(run('interrupted'), { kind: 'review' }, 5).phase, 'review', 'a resumed pull reviews');
     // Final review I2: an unattended pull builds from arming (an easy row sends no planner); a
     // planner brief takes it back to plan. An attended pull always plans first.
-    let un = m.fold(null, { kind: 'command', command: 'pull', args: 'x unattended', agent: true }, 0);
+    let un = m.fold(null, { kind: 'command', command: 'pull', args: 'x unattended' }, 0);
     un = m.fold(un, { kind: 'marker', state: 'mine' }, 1);
     assert.strictEqual(un.phase, 'coding');
     assert.strictEqual(m.fold(un, { kind: 'brief', role: 'planner', id: 'x' }, 2).phase, 'planning');
     assert.strictEqual(m.fold(m.fold(null, { kind: 'command', command: 'pull', args: 'x' }, 0), { kind: 'marker', state: 'mine' }, 1).phase, 'starting');
     assert.strictEqual(m.fold({ ...run('starting'), unattended: true }, { kind: 'verify' }, 5).phase, 'proving', 'a verify before any brief still proves');
-    // Final review I6: a builder's run ends when the brewer's turn ends after its close.
-    assert.strictEqual(m.fold({ ...run('closing'), agent: true, unattended: true }, { kind: 'run-end' }, 5), null);
   }
 
   console.log('board-model.test.js: all checks passed');

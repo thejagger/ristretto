@@ -129,15 +129,15 @@ function idle(command, now) {
   return { command, id: null, phase: null, round: 0, since: now, gate: null, armed: false };
 }
 
-// What the pane believes about the running feature after one more observation. `armed` is
-// whether .ristretto/pulling has been seen: until it has, an absent marker is not an end.
+// What the pane believes about one run after one more observation: an attended pull in the main
+// agent and a builder's pull fold the same way. `armed` is whether .ristretto/pulling has been
+// seen: until it has, an absent marker is not an end.
 export function fold(live, obs, now) {
   switch (obs.kind) {
     case 'command': {
       const arg = (obs.args || '').trim().split(/\s+/)[0] || '';
       const id = obs.command === 'brew' || arg === '' || arg === 'next' ? null : arg;
-      // `agent`: a builder subagent runs it, so the main agent's turns are not this run's.
-      return { ...idle(obs.command, now), id, phase: 'starting', unattended: /\bunattended\b/.test(obs.args || ''), agent: !!obs.agent };
+      return { ...idle(obs.command, now), id, phase: 'starting', unattended: /\bunattended\b/.test(obs.args || '') };
     }
     case 'brief': {
       const base = live || idle(null, now);
@@ -168,8 +168,7 @@ export function fold(live, obs, now) {
       // `unclaimed` is ours only if this session started something; `other` never is.
       const ours = obs.state === 'mine' || (obs.state === 'unclaimed' && live !== null);
       if (!ours) return live && live.armed ? null : live;
-      if (!live) return { ...idle(null, now), armed: true };
-      if (live.armed) return live;
+      if (!live || live.armed) return live;
       // shot has no planner, nor has an unattended easy row: arming is where building starts. An
       // unattended normal row's planner brief, which follows, takes it back to plan.
       const coding = (live.command === 'shot' || live.unattended) && live.phase === 'starting';
@@ -182,14 +181,15 @@ export function fold(live, obs, now) {
       return live && ['coding', 'starting', 'interrupted'].includes(live.phase) ? { ...live, phase: 'proving', since: now } : live;
     case 'review':
       return live && ['coding', 'proving', 'starting', 'interrupted'].includes(live.phase) ? { ...live, phase: 'review', round: 1, since: now, gate: null } : live;
-    // At a folder there is no marker to say a builder's run ended: the brewer's turn after its
-    // close does.
-    case 'run-end':
-      return null;
-    case 'close':
-      return live && live.id && live.phase !== 'closing' ? { ...live, phase: 'closing', since: now } : live;
-    case 'main-turn-end':
-      if (live && live.agent) return live;
+    // close.js names its feature: a run that never learned its own takes it from there.
+    case 'close': {
+      const id = (live && (live.id || obs.id)) || null;
+      return id && live.phase !== 'closing' ? { ...live, id, phase: 'closing', since: now } : live;
+    }
+    // The end of a turn of the agent whose run it is, the main agent or a builder. A run that
+    // never armed is over. An armed one goes on, whatever ended the turn: the agent waits on its
+    // own background work or on the person, and only its marker going away ends the run.
+    case 'turn-end':
       if (!live || !live.armed) return null;
       return obs.interrupted ? { ...live, phase: 'interrupted', since: now, gate: null } : live;
     default:
@@ -254,16 +254,21 @@ export function effortOf(live, command) {
 }
 
 // What a tool call says about the step a run is at (v1): `gate.js verify` proves the build,
-// /code-review reviews it, `close.js` closes it. Anything else says nothing.
+// /code-review reviews it, `close.js` closes it. A close and a builder's arm name the feature,
+// which tells the board whose run the call is. Anything else says nothing.
 const VERIFY = /\bnode\b[^|;&]*\bgate\.js["']?\s+verify\b/;
-const CLOSE = /\bnode\b[^|;&]*\bclose\.js["']?\s+\S/;
+const CLOSE = /\bnode\b[^|;&]*\bclose\.js["']?\s+["']?([^\s"']+)/;
+const ARM = /\bnode\b[^|;&]*\bgate\.js["']?\s+arm\s+builder\s+["']?([^\s"']+)/;
 const REVIEW = /^(?:[\w-]+:)?code-review$/;
 export function signalOf({ tool, command, skill } = {}) {
   if (tool === 'Skill') return REVIEW.test(String(skill ?? '')) ? { kind: 'review' } : null;
   if (tool !== 'Bash') return null;
   const cmd = String(command ?? '');
   if (VERIFY.test(cmd)) return { kind: 'verify' };
-  if (CLOSE.test(cmd)) return { kind: 'close' };
+  const close = CLOSE.exec(cmd);
+  if (close) return { kind: 'close', id: close[1] };
+  const arm = ARM.exec(cmd);
+  if (arm) return { kind: 'arm', id: arm[1] };
   return null;
 }
 

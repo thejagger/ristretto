@@ -62,7 +62,7 @@ Read `.ristretto.json` — create it, or add whatever key the pre-flight names m
 node "${CLAUDE_PLUGIN_ROOT}/scripts/gate.js" arm
 ```
 
-A builder subagent — one that brew or prep started — runs `gate.js arm builder` instead: it shares its starter's session, whose own turn-ends must not be gated against its half-built tree. Exit 1 only if it cannot write its marker — stop and report.
+A builder subagent — one that brew or prep started — runs `gate.js arm builder <FEATURE-ID>` instead: it shares its starter's session, whose own turn-ends must not be gated against its half-built tree; the id names its repo to the board. Exit 1 only if it cannot write its marker — stop and report.
 
 ## 6. Branch, and parked work
 
