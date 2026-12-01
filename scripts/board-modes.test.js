@@ -104,6 +104,9 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(cutOne.more, long.length - (cutOne.text.length - 1));
   assert.deepStrictEqual(grouped.decided.map((d) => [d.id, d.title, d.total, d.points.length, d.more]), [['a', 'T', 5, 3, 2]]);
   assert.deepStrictEqual(grouped.decided[0].points[0], { topic: 'q0', ruling: 'r0' });
+  // A ruling is shown whole: only three show, and a cut one would not say what is missing.
+  const wordy = { ...tk('a', 1)[0], ruling: 'word '.repeat(80).trim() };
+  assert.strictEqual(view({ mode: 'rest', story: story({ taken: [wordy] }) }).decided[0].points[0].ruling, wordy.ruling);
   // A criterion a little over the limit is shown whole: a cut that hides a few words helps no one.
   assert.strictEqual(view({ mode: 'rest', story: story({ checks: [chk('a', { text: 'x '.repeat(135).trim() })] }) }).features[0].checks[0].more, 0);
   // Two repos' features of one id stay two cards.

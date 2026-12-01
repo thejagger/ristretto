@@ -26,7 +26,7 @@ Whatever the app is:
 
 ## Login
 
-The setup names where the test user is defined — a seed script, an example env file — never a password. Test credentials are used on a local host only. An app with no seeded test user, or not running locally, gets `login: you`: every look there is attended.
+The setup names where the test user is defined — a seed script, an example env file — never a password. Test credentials are used on a local host only. An app with no seeded test user, or not running locally, gets `login: you`: every look there is attended. No setup line lifts that for a host that is not local, a shared dev Keycloak included: the limit is Claude's own. There, a tool that holds the owner's logins (Claude in Chrome, already signed in) is the way in.
 
 ## Git and tickets
 

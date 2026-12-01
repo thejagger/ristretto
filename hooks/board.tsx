@@ -1247,7 +1247,7 @@ function richPane(els: any, view: any, nowMs: number) {
         c.checks.length ? label('l-after', `FOR YOU, AFTER · ${c.checks.length}`, 'permission') : null,
         ...c.checks.map((k: any, i: number) => check(`chk-${i}`, k)),
         c.decided.length ? label('l-dec', `DECIDED FOR YOU · ${c.decided.length + c.decidedMore}`) : null,
-        ...c.decided.map((d: any) => point(`dec-${d.topic}`, d.topic, d.ruling)),
+        ...c.decided.map((d: any, i: number) => point(`dec-${i}`, d.topic, d.ruling)),
         c.decidedMore ? more('dec-more', `+ ${c.decidedMore} more`) : null,
         gap('g'),
       ]))
@@ -1272,7 +1272,7 @@ function richPane(els: any, view: any, nowMs: number) {
     }
     if (view.decided.length) {
       body.push(label('l-dec', 'DECIDED'))
-      for (const d of view.decided) body.push(point(`dec-${d.topic}`, d.topic, d.ruling))
+      view.decided.forEach((d: any, i: number) => body.push(point(`dec-${i}`, d.topic, d.ruling)))
       body.push(gap('g1'))
     }
     if (view.open.length) {

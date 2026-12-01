@@ -214,10 +214,14 @@ export function parseChecks(text) {
 export function checkOf({ text, how }) {
   const lead = /^\*\*([^*]{2,40}?)[.:]?\*\*[.:]?\s+/.exec(text ?? '');
   const parts = String(how ?? '').split(' · ');
+  // The steps are everything after the reason, up to what a build appended (`_criterion:_ …`).
+  const tail = parts.slice(1);
+  const end = tail.findIndex((p) => /^_\w+:_/.test(p.trim()));
+  const steps = (end < 0 ? tail : tail.slice(0, end)).join(' · ');
   return {
     label: lead ? lead[1].trim() : '',
     text: lead ? text.slice(lead[0].length) : text ?? '',
-    steps: (parts[1] ?? parts[0]).trim(),
+    steps: (steps || parts[0]).trim(),
   };
 }
 

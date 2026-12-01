@@ -16,7 +16,7 @@ export function modeOf({ starting, story, prep }) {
 // A long text cut at a word, with how many characters the plan has more. One a little over the
 // limit is shown whole: a cut that hides a few words helps no one. By characters: the pane cuts a
 // text at one line or not at all.
-const CHECK = 240, RULING = 200, SLACK = 40, SHOWN = 3;
+const CHECK = 240, SLACK = 40, SHOWN = 3;
 function cut(text, limit) {
   const s = String(text ?? '');
   if (s.length <= limit + SLACK) return { text: s, more: 0 };
@@ -25,7 +25,8 @@ function cut(text, limit) {
   return { text: `${head}…`, more: s.length - head.length };
 }
 const checkRow = (c) => ({ label: c.label ?? '', ...cut(c.text, CHECK), steps: c.steps ?? '' });
-const rulingRow = ({ topic, ruling }) => ({ topic, ruling: cut(ruling, RULING).text });
+// A ruling is shown whole: only three show, and a cut one would not say what is missing.
+const rulingRow = ({ topic, ruling }) => ({ topic, ruling });
 const featureKey = (x) => `${x.tag ?? ''}/${x.id}`;
 // Rows of several features, grouped by feature in the order the features first appear.
 function byFeature(rows) {

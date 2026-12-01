@@ -213,6 +213,9 @@ const { pathToFileURL } = require('url');
   assert.deepStrictEqual(p.checkOf({ text: 'The mail arrives.', how: 'send one and look' }), { label: '', text: 'The mail arrives.', steps: 'send one and look' });
   assert.deepStrictEqual(p.checkOf({ text: 'A **bold** word inside is no label.', how: '' }), { label: '', text: 'A **bold** word inside is no label.', steps: '' });
 
+  // Steps may hold the separator themselves; what a build appends (`_criterion:_`, `_test:_`) is not steps.
+  assert.strictEqual(p.checkOf({ text: 't', how: 'no stack · open A · click B · _criterion:_ x · _test:_ y' }).steps, 'open A · click B');
+
   // A taken decision is `question → ruling`: the question is its label.
   assert.deepStrictEqual(p.rulingOf('Rows? → even · overruled → odd (X-2)'), { topic: 'Rows?', ruling: 'even · overruled → odd (X-2)' });
   assert.deepStrictEqual(p.rulingOf('Styling -> one stylesheet'), { topic: 'Styling', ruling: 'one stylesheet' });
