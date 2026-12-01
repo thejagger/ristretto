@@ -177,6 +177,12 @@ export function rail(stop, step = null) {
   return fixed(16, H, `<g transform="translate(0 ${RAIL_DROP})">${line + node}</g>`, stop === 'live' ? HALO : '');
 }
 
+// An open manual check's box, one text line tall. Drawn: as a glyph it came out tiny and off its
+// line (2026-12-01).
+export function checkBox() {
+  return fixed(12, 20, '<rect class="k-you" x="1" y="5" width="10" height="10" rx="2" fill="none" stroke-width="1.5"/>');
+}
+
 // The chip above the prompt: a live dot, a small label, the step word; the clock and a small
 // strip pinned right.
 export function chip(c) {

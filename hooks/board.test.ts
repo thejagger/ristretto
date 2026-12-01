@@ -248,6 +248,33 @@ describe('one repo: the four views (v1)', () => {
     await displayOnly(ui, 'rest')
   })
 
+  // 2026-12-01, ui-angs: a how: of 900 characters read as each row's caption, the feature was an
+  // id alone, and ten decisions each repeated it.
+  test('rest: a card per feature — its title, each check\'s label and what to do, never why it is out of reach', async ($, on) => {
+    const w = world()
+    w.files['docs/ristretto/plans/human-here.md'] = [
+      '- Acceptance:',
+      '  - [ ] [human] **Live backend.** On dev a real scan loads.',
+      '    how: no local stack in this repo · open Scandaten and click a row · _criterion:_ x',
+      '- Decisions:',
+      ...['a', 'b', 'c', 'd'].map(q => `  - taken: question ${q}? → ruling ${q}`),
+      '',
+    ].join('\n')
+    await start($, on, w)
+    const ui = await mount($)
+    const t = await texts(ui)
+    for (const s of ['TO TEST · 3 IN 2 FEATURES', 'Needs a person', 'Needs a look', 'Live backend', 'On dev a real scan loads.', 'how: open Scandaten and click a row', 'checks done human-here', 'DECIDED FOR YOU · 4', 'question a?', 'ruling a', '+ 1 more · /ristretto:status human-here']) expect(t).toContain(s)
+    for (const s of ['no local stack', '_criterion', 'question d?']) expect(t).not.toContain(s)
+    // The box is drawn, at its check's first line: as a glyph it came out tiny and sat at the
+    // middle of the check's lines (the owner's screenshot, 2026-12-01).
+    const boxes = (await ui.findAll({ type: 'Svg' })).filter((s: any) => s.props.alt === 'open check')
+    expect(boxes.length).toBe(3)
+    expect(t).not.toContain('□')
+    const rows = (await ui.findAll({ type: 'Box' })).filter((b: any) => b.props.flexDirection === 'row' && b.props.alignItems === 'flex-start')
+    expect(rows.length).toBe(3)
+    await displayOnly(ui, 'rest')
+  })
+
   test('rest with nothing waiting says READY', async ($, on) => {
     const w = world()
     w.files['docs/ristretto/roadmap.md'] = table(['| a | d-here | Done here | normal | done |', '| b | p1 | Planned 1 | normal | planned |'])
@@ -292,6 +319,7 @@ describe('one repo: the four views (v1)', () => {
     }
     expect(t).toContain('FOR YOU, AFTER')
     expect(t).toContain('look at it')
+    expect(t).toContain('how: open the pane')
     expect(t).toContain('Planned 1')
     await displayOnly(ui, 'pull')
   })

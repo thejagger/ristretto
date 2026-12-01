@@ -204,5 +204,19 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(p.parsePlan('## Spec\n- Source: idea\n- Goal: measure the classifier on real mails.\n').goal, 'measure the classifier on real mails.');
   assert.strictEqual(p.parsePlan('- Blockers: —\n').goal, null);
 
+  // What the board shows of a manual check (2026-12-01, ui-angs: a how: of 900 characters read as
+  // the row's caption): its bold lead as a label, the criterion, and of the how: line only what a
+  // person has to do — prep writes `what is out of reach · what a person has to do`.
+  assert.deepStrictEqual(
+    p.checkOf({ text: '**Live backend.** On dev a real scan loads.', how: 'no local stack · open Scandaten and click a row · _criterion:_ x' }),
+    { label: 'Live backend', text: 'On dev a real scan loads.', steps: 'open Scandaten and click a row' });
+  assert.deepStrictEqual(p.checkOf({ text: 'The mail arrives.', how: 'send one and look' }), { label: '', text: 'The mail arrives.', steps: 'send one and look' });
+  assert.deepStrictEqual(p.checkOf({ text: 'A **bold** word inside is no label.', how: '' }), { label: '', text: 'A **bold** word inside is no label.', steps: '' });
+
+  // A taken decision is `question → ruling`: the question is its label.
+  assert.deepStrictEqual(p.rulingOf('Rows? → even · overruled → odd (X-2)'), { topic: 'Rows?', ruling: 'even · overruled → odd (X-2)' });
+  assert.deepStrictEqual(p.rulingOf('Styling -> one stylesheet'), { topic: 'Styling', ruling: 'one stylesheet' });
+  assert.deepStrictEqual(p.rulingOf('no arrow here'), { topic: '', ruling: 'no arrow here' });
+
   console.log('board-plan.test.js: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });

@@ -208,6 +208,25 @@ export function parseChecks(text) {
   return out;
 }
 
+// What the board shows of a manual check: its bold lead (`**Live backend.** …`) as a label, the
+// criterion, and of the how: line only what a person has to do. Prep writes how: as `what is out
+// of reach · what a person has to do`; a build may add more after a further ` · `.
+export function checkOf({ text, how }) {
+  const lead = /^\*\*([^*]{2,40}?)[.:]?\*\*[.:]?\s+/.exec(text ?? '');
+  const parts = String(how ?? '').split(' · ');
+  return {
+    label: lead ? lead[1].trim() : '',
+    text: lead ? text.slice(lead[0].length) : text ?? '',
+    steps: (parts[1] ?? parts[0]).trim(),
+  };
+}
+
+// A taken decision is `question → ruling`: the question is what it is about.
+export function rulingOf(text) {
+  const at = /\s+(?:→|->)\s+/.exec(text ?? '');
+  return at ? { topic: text.slice(0, at.index).trim(), ruling: text.slice(at.index + at[0].length).trim() } : { topic: '', ruling: String(text ?? '').trim() };
+}
+
 // The plan's Decisions: a prep ruling is a plain item (taken false); a user-visible choice the
 // agent made during a build is `taken: <question> → <ruling>` — in force, information, never a
 // question. An early 0.22 build wrote those as `[ ]`/`[x]` boxes; they read as taken too. Nested

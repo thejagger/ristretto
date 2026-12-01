@@ -11,7 +11,7 @@ import { addGate, addRole, addTokens, closeRole, endRun, keep, markPhase, spawnM
 import { endedOf, judge, needsBeat, recordOf, sameShown } from './board-atwork.mjs'
 import { messageOf, storyOf } from './board-timeline.mjs'
 import { chipOf, modeOf, viewOf } from './board-modes.mjs'
-import { BRASS, STEP_INK, chip as chipSvg, header, meter, rail, stepWord } from './board-look.mjs'
+import { BRASS, STEP_INK, checkBox, chip as chipSvg, header, meter, rail, stepWord } from './board-look.mjs'
 
 // The roadmap board, the Timeline (spec 2026-11-09): a read-only view of one repo, or of every
 // direct subfolder of the session's folder that holds a roadmap. The branch decides the view: off
@@ -1192,10 +1192,25 @@ function richPane(els: any, view: any, nowMs: number) {
   )
   const point = (key: string, top: string, words: string, topColor = 'inactive') => (
     <Box key={key} flexDirection="column">
-      <Text size="caption" color={topColor}>{top}</Text>
+      {top ? <Text size="caption" color={topColor}>{top}</Text> : null}
       <Text color="text" wrap="wrap">{words}</Text>
     </Box>
   )
+  // A manual check (2026-12-01): a box, its label, the criterion with how much more the plan has
+  // of it, and on one line what a person has to do. Never why it is out of reach.
+  const check = (key: string, k: any) => (
+    <Box key={key} flexDirection="row" alignItems="flex-start">
+      <Box width={2} flexShrink={0}><Svg alt="open check" width={12} height={20} source={img(checkBox())} /></Box>
+      <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
+        {k.label ? <Text weight="semibold" color="text" wrap="truncate-end">{k.label}</Text> : null}
+        {k.more
+          ? <Text wrap="wrap">{[<Text key="t" color="text">{k.text}</Text>, <Text key="m" color="inactive">{` + ${k.more} more in the plan`}</Text>]}</Text>
+          : <Text color="text" wrap="wrap">{k.text}</Text>}
+        {k.steps ? <Text size="caption" color="inactive" wrap="truncate-end">{`how: ${k.steps}`}</Text> : null}
+      </Box>
+    </Box>
+  )
+  const more = (key: string, text: string) => <Text key={key} mono size="caption" color="inactive" wrap="truncate-end">{text}</Text>
   // The steps by name, each in its colour, with the time a step took.
   const stepLine = (key: string, phases: any[]) => (
     <Text key={key} mono size="caption" wrap="wrap">
@@ -1229,10 +1244,11 @@ function richPane(els: any, view: any, nowMs: number) {
           {meterEl('meter', c.effort, c.red)}
           {stepLine('steps', c.effort)}
         </Box>,
-        c.decided.length ? label('l-dec', 'DECIDED FOR YOU') : null,
+        c.checks.length ? label('l-after', `FOR YOU, AFTER · ${c.checks.length}`, 'permission') : null,
+        ...c.checks.map((k: any, i: number) => check(`chk-${i}`, k)),
+        c.decided.length ? label('l-dec', `DECIDED FOR YOU · ${c.decided.length + c.decidedMore}`) : null,
         ...c.decided.map((d: any) => point(`dec-${d.topic}`, d.topic, d.ruling)),
-        c.checks.length ? label('l-after', 'FOR YOU, AFTER', 'permission') : null,
-        ...c.checks.map((k: any, i: number) => point(`chk-${i}`, k.how || 'check', k.text)),
+        c.decidedMore ? more('dec-more', `+ ${c.decidedMore} more`) : null,
         gap('g'),
       ]))
     }
@@ -1269,19 +1285,41 @@ function richPane(els: any, view: any, nowMs: number) {
       view.found.forEach((f: string, i: number) => body.push(<Text key={`found-${i}`} color="text" wrap="wrap">{f}</Text>))
     }
   } else {
-    if (view.checks.length) {
-      body.push(label('l-test', `TO TEST · ${view.checks.length}`, 'permission'))
-      view.checks.forEach((c: any, i: number) => body.push(point(`chk-${i}`, caption([c.tag, c.id, c.how]), c.text)))
-      body.push(gap('g1'))
+    // What is the owner's to test: a card per feature, so a check is never read without its feature.
+    if (view.features.length) {
+      const many = view.features.length > 1 ? ` IN ${view.features.length} FEATURES` : ''
+      body.push(label('l-test', `TO TEST · ${view.checks.length}${many}`, 'permission'))
+      body.push(more('l-say', `say "checks done ${view.features[0].id}" · "run the checks"`))
+      for (const f of view.features) {
+        body.push(
+          <Box key={`f-${f.key}`} flexDirection="column" minWidth={0} borderStyle="round" borderColor={CARD} backgroundColor={CARD} paddingX={1}>
+            <Text mono size="caption" wrap="truncate-end">
+              {[
+                <Text key="id" color="inactive">{`${caption([f.tag, f.id])} · `}</Text>,
+                <Text key="n" color="permission">{`${f.checks.length} to test`}</Text>,
+                f.decided ? <Text key="d" color="inactive">{` · ${f.decided} decided for you`}</Text> : null,
+              ].filter(Boolean)}
+            </Text>
+            {f.title ? <Text weight="semibold" color="text" wrap="truncate-end">{f.title}</Text> : null}
+            {f.checks.map((k: any, i: number) => check(`chk-${i}`, k))}
+          </Box>,
+          gap(`g-${f.key}`),
+        )
+      }
     }
     if (view.blocked.length) {
       body.push(label('l-blk', `BLOCKED · ${view.blocked.length}`, 'error'))
       for (const b of view.blocked) body.push(point(`blk-${b.key}`, caption([b.tag, b.id]), b.reason))
       body.push(gap('g2'))
     }
-    if (view.taken.length) {
+    // Information, never a question: three per feature, the rest a count and where to read them.
+    if (view.decided.length) {
       body.push(label('l-dec', `DECIDED FOR YOU · ${view.taken.length}`))
-      view.taken.forEach((d: any, i: number) => body.push(point(`dec-${i}`, caption([d.tag, d.id]), d.text)))
+      for (const d of view.decided) {
+        body.push(more(`dh-${d.key}`, caption([d.tag, d.id, d.title])))
+        d.points.forEach((p: any, i: number) => body.push(point(`dec-${d.key}-${i}`, p.topic, p.ruling)))
+        if (d.more) body.push(more(`dm-${d.key}`, `+ ${d.more} more · /ristretto:status ${d.id}`))
+      }
       body.push(gap('g3'))
     }
     if (view.next.length) {
@@ -1322,7 +1360,7 @@ function textPane(els: any, view: any) {
     for (const o of view.open) add(`○ ${o.topic} — ${o.question}`, o.live ? 'claude' : 'inactive')
     for (const f of view.found) add(`· ${f}`, 'inactive')
   } else {
-    for (const c of view.checks) add(`to test: ${caption([c.tag, c.id, c.text])}`, 'permission')
+    for (const c of view.checks) add(`to test: ${caption([c.tag, c.id, c.label, c.text])}`, 'permission')
     for (const b of view.blocked) add(`blocked: ${caption([b.tag, b.id, b.reason])}`, 'error')
     for (const r of view.next) add(`next: ${caption([r.tag, r.id, r.title])}`, 'inactive')
     for (const s of view.slow ?? []) add(s, 'inactive')

@@ -116,12 +116,12 @@ const { pathToFileURL } = require('url');
     assert.strictEqual(st.view, 'branch');
     assert.deepStrictEqual(st.done.map((r) => [r.id, r.title, r.checks]), [['tested', 'TESTED', 1], ['plain', 'PLAIN', 0]], 'a done feature with an open check stays done');
     assert.strictEqual(st.done[1].meta, '2m');
-    assert.deepStrictEqual(st.checks, [{ tag: null, id: 'tested', text: 'open the pane', how: 'during a brew' }]);
+    assert.deepStrictEqual(st.checks, [{ tag: null, id: 'tested', title: 'TESTED', label: '', text: 'open the pane', steps: 'during a brew' }]);
     assert.deepStrictEqual(st.blocked.map((b) => [b.id, b.reason]), [['stuck', 'waiting on Anatol']]);
-    assert.deepStrictEqual(st.taken, [{ tag: null, id: 'plain', text: 'Even rows → time in the strip' }]);
+    assert.deepStrictEqual(st.taken, [{ tag: null, id: 'plain', title: 'PLAIN', topic: 'Even rows', ruling: 'time in the strip' }]);
     assert.deepStrictEqual(st.free.map((r) => [r.id, r.title]), [['p1', 'P1'], ['p2', 'P2']]);
     assert.strictEqual(st.boxes['/p1'], undefined, 'a plan with no boxes has none');
-    assert.deepStrictEqual(st.boxes['/tested'], [{ text: 'open the pane', how: 'during a brew' }]);
+    assert.deepStrictEqual(st.boxes['/tested'], [{ label: '', text: 'open the pane', steps: 'during a brew' }]);
     assert.ok(!JSON.stringify(st).includes('"open":{'), 'no page to open');
 
     // sameIdTwoRepos: two tagged rows, never merged.

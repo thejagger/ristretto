@@ -84,7 +84,7 @@ Default to **one** plan per input: the ID is the git-tracking key, and over-spli
 - Why: <who is better off · how anyone would notice>, or —
 - Acceptance:
   - <what the user gets, said so that it could turn out false>
-  - [ ] [human] <a criterion this repo gives ristretto no path to>
+  - [ ] [human] **<its name, two or three words>.** <a criterion this repo gives ristretto no path to>
     how: <what is out of reach · what a person has to do>
 - Decisions:
   - <question> → <ruling> · <source or link, when there is one>
@@ -94,7 +94,7 @@ Default to **one** plan per input: the ID is the git-tracking key, and over-spli
 
 - **Acceptance** is what the user gets. Every line is proven by the build — by a behaviour test, often one for several lines, or by a look during the build — so write only what you would want a build stopped for. How a line is proven is the builder's call; a slow test — a browser, a model, an upload, run only when the owner asks — exists only where the owner wants one, as a decision `make sure → <what>`. What only a real run can tell — a score, a latency — say so in the line; it is measured, never promised.
 - **A refactor's acceptance** is that behaviour stays the same and the suite stays green, plus anything it must newly make possible. The shape it is after is a decision.
-- **`[human]`** only where `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s reach test says so, and never about production. It should feel rare.
+- **`[human]`** only where `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s reach test says so, and never about production. It should feel rare. Its bold name is what the board calls the check (`**Live backend.**`); of `how:` the board shows only what comes after the ` · `, so the steps go there, shortest first.
 - **Decisions** hold what you settled together, product or code. What was never discussed is the builder's to decide, and the build records it as `taken:`.
 - The plan stays true however the code moves: no file paths, no edits, no code. The title, flight and status live in the roadmap row only.
 - The repo's house rules constrain the plan: plan what `CLAUDE.md` / `AGENTS.md` allow, and say so in a decision where they rule out the obvious approach. ristretto only reads those files.

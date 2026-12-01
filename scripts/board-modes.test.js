@@ -45,13 +45,18 @@ const { pathToFileURL } = require('url');
   // decided for the person (by feature) and what is theirs to test after.
   const pins = { points: [{ topic: 'Rows', question: '', ruling: 'Even' }, { topic: 'Clock', question: 'where?', ruling: null }], found: [], live: 'Clock' };
   const mine = { ...work('a'), label: '', steps: { plan: 240000, build: 60000 } };
-  const pull = view({ mode: 'run', story: story({ work: [mine], free: rows(1, 'f'), boxes: { '/a': [{ text: 'look', how: 'open it' }], '/f0': [{ text: 'not this card\'s', how: '' }] } }), decided: { a: pins, z: pins }, now: 5000 });
+  const pull = view({ mode: 'run', story: story({ work: [mine], free: rows(1, 'f'), boxes: { '/a': [{ label: '', text: 'look', steps: 'open it' }], '/f0': [{ label: '', text: 'not this card\'s', steps: '' }] } }), decided: { a: pins, z: pins }, now: 5000 });
   assert.deepStrictEqual([pull.mode, pull.head.mode, pull.head.big, pull.head.small, pull.head.label, pull.head.since], ['run', 'pull', '1', '/ 2', 'RUNNING', 1000]);
   const card = pull.cards[0];
   assert.deepStrictEqual([card.id, card.word, card.step, card.count], ['a', 'REVIEW', 'review', '4 / 5']);
   assert.deepStrictEqual(card.effort.map((p) => [p.name, p.state, p.ms]), [['plan', 'done', 240000], ['build', 'done', 60000], ['prove', 'done', null], ['review', 'current', null], ['close', 'todo', null]]);
   assert.deepStrictEqual(card.decided, [{ topic: 'Rows', ruling: 'Even' }]);
-  assert.deepStrictEqual(card.checks, [{ text: 'look', how: 'open it' }]);
+  assert.deepStrictEqual(card.checks, [{ label: '', text: 'look', more: 0, steps: 'open it' }]);
+  // More than three rulings: the card shows three and counts the rest.
+  const many = { points: Array.from({ length: 5 }, (_, i) => ({ topic: `q${i}`, question: '', ruling: `r${i}` })), found: [], live: null };
+  const full = view({ mode: 'run', story: story({ work: [mine] }), decided: { a: many } }).cards[0];
+  assert.deepStrictEqual([full.decided.map((d) => d.topic), full.decidedMore], [['q0', 'q1', 'q2'], 2]);
+  assert.strictEqual(card.decidedMore, 0);
   assert.deepStrictEqual([brew.cards[0].decided, brew.cards[0].checks], [[], []]);
   // One unattended run among them makes it a brew.
   assert.strictEqual(view({ mode: 'run', story: story({ work: [mine, work('b')] }) }).head.mode, 'brew');
@@ -82,9 +87,27 @@ const { pathToFileURL } = require('url');
   assert.strictEqual(quiet.head.big, 'YOUR TURN');
 
   // Rest: whose turn it is.
-  const rest = view({ mode: 'rest', story: story({ checks: [{ tag: null, id: 'a', text: 't', how: '' }], done: rows(2, 'd') }) });
+  const chk = (id, o) => ({ tag: null, id, title: id.toUpperCase(), label: '', text: 't', steps: '', ...o });
+  const rest = view({ mode: 'rest', story: story({ checks: [chk('a')], done: rows(2, 'd') }) });
   assert.deepStrictEqual([rest.head.big, rest.head.tone], ['YOUR TURN', 'you']);
   assert.strictEqual(view({ mode: 'rest' }).head.big, 'READY');
+
+  // Rest groups what is the owner's by feature (2026-12-01): a card each with its title, a long
+  // criterion cut at a word, and of what was decided three per feature and a count.
+  const long = 'word '.repeat(80).trim();
+  const tk = (id, n) => Array.from({ length: n }, (_, i) => ({ tag: null, id, title: 'T', topic: `q${i}`, ruling: `r${i}` }));
+  const grouped = view({ mode: 'rest', story: story({ checks: [chk('a', { label: 'Live', steps: 'open it' }), chk('b', { text: long }), chk('a')], taken: tk('a', 5) }) });
+  assert.deepStrictEqual(grouped.features.map((f) => [f.id, f.title, f.checks.length, f.decided]), [['a', 'A', 2, 5], ['b', 'B', 1, 0]]);
+  assert.deepStrictEqual(grouped.features[0].checks[0], { label: 'Live', text: 't', more: 0, steps: 'open it' });
+  const cutOne = grouped.features[1].checks[0];
+  assert.ok(cutOne.text.length <= 241 && cutOne.text.endsWith('word…'), cutOne.text);
+  assert.strictEqual(cutOne.more, long.length - (cutOne.text.length - 1));
+  assert.deepStrictEqual(grouped.decided.map((d) => [d.id, d.title, d.total, d.points.length, d.more]), [['a', 'T', 5, 3, 2]]);
+  assert.deepStrictEqual(grouped.decided[0].points[0], { topic: 'q0', ruling: 'r0' });
+  // A criterion a little over the limit is shown whole: a cut that hides a few words helps no one.
+  assert.strictEqual(view({ mode: 'rest', story: story({ checks: [chk('a', { text: 'x '.repeat(135).trim() })] }) }).features[0].checks[0].more, 0);
+  // Two repos' features of one id stay two cards.
+  assert.strictEqual(view({ mode: 'rest', story: story({ checks: [chk('a'), { ...chk('a'), tag: 'api' }] }) }).features.length, 2);
 
   // The chip above the prompt, one per view; nothing at all to say, no chip.
   assert.deepStrictEqual([modes.chipOf(brew).label, modes.chipOf(brew).word, modes.chipOf(brew).step], ['BREW 6 / 45 · w', 'REVIEW', 'review']);

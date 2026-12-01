@@ -13,6 +13,31 @@ export function modeOf({ starting, story, prep }) {
   return 'rest';
 }
 
+// A long text cut at a word, with how many characters the plan has more. One a little over the
+// limit is shown whole: a cut that hides a few words helps no one. By characters: the pane cuts a
+// text at one line or not at all.
+const CHECK = 240, RULING = 200, SLACK = 40, SHOWN = 3;
+function cut(text, limit) {
+  const s = String(text ?? '');
+  if (s.length <= limit + SLACK) return { text: s, more: 0 };
+  const at = s.lastIndexOf(' ', limit);
+  const head = s.slice(0, at > limit / 2 ? at : limit).trimEnd();
+  return { text: `${head}…`, more: s.length - head.length };
+}
+const checkRow = (c) => ({ label: c.label ?? '', ...cut(c.text, CHECK), steps: c.steps ?? '' });
+const rulingRow = ({ topic, ruling }) => ({ topic, ruling: cut(ruling, RULING).text });
+const featureKey = (x) => `${x.tag ?? ''}/${x.id}`;
+// Rows of several features, grouped by feature in the order the features first appear.
+function byFeature(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    const key = featureKey(r);
+    if (!groups.has(key)) groups.set(key, { key, tag: r.tag, id: r.id, title: r.title ?? '', rows: [] });
+    groups.get(key).rows.push(r);
+  }
+  return [...groups.values()];
+}
+
 // A record an older build wrote names the build step `code`.
 const named = (effort) => (effort ?? []).map((p) => (p.name === 'code' ? { ...p, name: 'build' } : p));
 
@@ -23,14 +48,16 @@ function cardOf(w, { decided, boxes }) {
   const cur = currentOf(effort);
   const at = cur ? effort.indexOf(cur) + 1 : effort.filter((p) => p.state === 'done').length;
   const stopped = w.state === 'stopped' || w.step === 'stopped';
+  const ruled = (decided?.[w.id]?.points ?? []).filter((p) => p.ruling !== null);
   return {
     key: w.key, tag: w.tag, id: w.id, title: w.title,
     word: stopped ? 'STOPPED' : upper(cur ? cur.name : w.step || 'starting'),
     step: stopped || !cur ? null : cur.name,
     count: `${at} / ${effort.length}`,
     effort, red: !!w.red, state: w.state,
-    decided: (decided?.[w.id]?.points ?? []).filter((p) => p.ruling !== null).map(({ topic, ruling }) => ({ topic, ruling })),
-    checks: boxes?.[`${w.tag ?? ''}/${w.id}`] ?? [],
+    decided: ruled.slice(0, SHOWN).map(rulingRow),
+    decidedMore: Math.max(0, ruled.length - SHOWN),
+    checks: (boxes?.[featureKey(w)] ?? []).map(checkRow),
   };
 }
 
@@ -97,6 +124,9 @@ function restView({ story }) {
       strip: done.length ? { n, done: done.length, live: null, red: blocked.length } : null, caption: null,
     },
     checks, blocked, taken,
+    // What is the owner's to test, a card per feature; what was decided for them, three per feature.
+    features: byFeature(checks).map(({ rows, ...f }) => ({ ...f, checks: rows.map(checkRow), decided: taken.filter((t) => featureKey(t) === f.key).length })),
+    decided: byFeature(taken).map(({ rows, ...f }) => ({ ...f, total: rows.length, points: rows.slice(0, SHOWN).map(rulingRow), more: Math.max(0, rows.length - SHOWN) })),
     next: [...free, ...held].slice(0, 2),
     counts: { done: done.length, n, free: free.length },
   };

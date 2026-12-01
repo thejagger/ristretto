@@ -3,7 +3,7 @@
 // built; on its base, nothing. At a folder every row carries its repo's folder name. Pure: no $, no Node, no
 // clock (`now` is passed in).
 
-import { siblingOf, waitingOn } from './board-plan.mjs';
+import { checkOf, rulingOf, siblingOf, waitingOn } from './board-plan.mjs';
 import { mergeRuns } from './board-runs.mjs';
 import { PREP, blockedWords, duration, plain } from './board-model.mjs';
 
@@ -81,18 +81,19 @@ export function storyOf(repos, opts = {}) {
     const ctx = ctxOf(repo, shown, opts);
     const tag = repo.folder;
     for (const r of repo.board.rows) {
-      const open = (ctx.checks[r.id] ?? []).filter((c) => !c.done).map((c) => ({ text: plain(c.text), how: plain(c.how ?? '') }));
+      // A check as the board shows it: its label, the criterion, what a person has to do.
+      const open = (ctx.checks[r.id] ?? []).filter((c) => !c.done).map((c) => { const k = checkOf(c); return { label: plain(k.label), text: plain(k.text), steps: plain(k.steps) }; });
       if (open.length) boxes[`${tag ?? ''}/${r.id}`] = open;
       if (busy(repo, r.id)) continue;
       const key = `${tag ?? ''}-${r.id}`;
       if (r.status === 'blocked') {
         blocked.push({ key: `blk-${key}`, tag, id: r.id, reason: blockedWords(r) });
       } else if (r.status === 'done') {
-        for (const c of open) checks.push({ tag, id: r.id, ...c });
+        for (const c of open) checks.push({ tag, id: r.id, title: plain(r.title), ...c });
         if (view === 'branch' && offBase(repo) && (repo.branch.ids ?? []).includes(r.id)) {
           const run = ctx.runOf.get(r.id);
           done.push({ key: `done-${key}`, tag, id: r.id, title: plain(r.title), meta: run ? duration(run.ms) : '', checks: open.length });
-          for (const d of ctx.decisions[r.id] ?? []) if (d.taken) taken.push({ tag, id: r.id, text: plain(d.text) });
+          for (const d of ctx.decisions[r.id] ?? []) if (d.taken) taken.push({ tag, id: r.id, title: plain(r.title), ...rulingOf(plain(d.text)) });
         }
       } else if (r.status === 'planned') {
         const plan = ctx.plans[r.id];
