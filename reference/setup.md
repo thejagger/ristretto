@@ -33,6 +33,10 @@ The setup names where the test user is defined — a seed script, an example env
 - Git: no section = never push. Otherwise `push`, or `push + merge request`, and the command-line client that opens one — one init found signed in for the repo's host.
 - Tickets: the tracker and what reaches it — a client, a connector or a skill this session has. `copy: plan, report`; `when done: close` or `comment only`. No section = tickets are read, never written.
 
+## Prep
+
+Who plans. No section: a developer, and prep asks how it is built too. `you are: product owner` leaves that to the builder.
+
 ## Scoring
 
 Each option in the overview gets a score out of 5 with its reason, and its state: `connected` (this session has it), `in the repo`, or `not installed`. A missing tool can be the recommendation; init still never installs it.
@@ -53,6 +57,9 @@ after a green close: push | push + merge request · client: <name>
 
 ## Tickets
 tracker: <name> · through: <client, connector or skill> · copy: plan, report · when done: close | comment only
+
+## Prep
+you are: product owner
 
 ## Notes
 <free prose: anything the owner wants ristretto to do or avoid here>

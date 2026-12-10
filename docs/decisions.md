@@ -226,3 +226,19 @@ were gated. Not shown by it: no brewer turn ended while a builder was armed (eac
 seconds before its builder armed), so the Stop exemption is proven by `gate.test.js` alone; nor was
 a folder of repos brewed. Not run: the desktop app's board, which at a folder of repos shows no
 feature at work now that no session at work writes its repo's record.
+
+## Too slim: the developer lost the how
+
+The slim core told prep to leave "naming, structure, which helper, how to test" to the
+builder, and the builders reported a decision only "if a user could see it". So how a
+feature was built was never asked before the build and never shown after it — fine for a
+product owner, wrong for the developer who opens the merge request and owns the code.
+
+**Rule produced:** prep plans with the developer who will own the code: where the build
+forks in a way the code will keep, that is an open point, scored by what the code is like
+afterwards, not only by the work it saves. A build's choice that sets such a shape is a
+`taken:` line, open to overrule. Naming and the small calls stay the builder's. A product
+owner opts out with `## Prep` / `you are: product owner` in the setup.
+
+**Where it lives now:** `commands/prep.md` (Talk it through), `briefs/common.md`,
+`briefs/planner.md`, `briefs/implementer.md`, `reference/setup.md`.

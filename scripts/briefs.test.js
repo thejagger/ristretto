@@ -164,7 +164,7 @@ assert.ok(words(impl) + words(read('briefs/common.md')) < 1683,
 // The reviewer and closer briefs went in 2026-11-09: review is /code-review, closing is close.js.
 // Totals moved by the +54 of git rules common.md took over from the closer.
 // 2026-11-20: the setup widens the reach test and who ticks — every role needs it (+81, so +85).
-const CAPS = { 'briefs/planner.md': [450, 1295] }; // 2026-11-21: behaviours and the look (+20 here, +47 in common.md), so +72. // +5, +5 more with the push rule and the builder line in Commits (2026-11-20)
+const CAPS = { 'briefs/planner.md': [450, 1310] }; // 2026-12-10: decisions the code keeps reach the owner too (+12). // 2026-11-21: behaviours and the look (+20 here, +47 in common.md), so +72. // +5, +5 more with the push rule and the builder line in Commits (2026-11-20)
 for (const [b, [own, total]] of Object.entries(CAPS)) {
   const t = read(b);
   assert.ok(/common\.md/.test(t), `${b} must send the reader to common.md`);
@@ -253,8 +253,13 @@ assert.ok(/\*\*`done`\*\* → stop[^\n]*\[ \] \[human\][^\n]*Do not re-implement
 assert.ok(/- taken: \$\{d\.question\} → \$\{d\.ruling\}/.test(read('scripts/close.js')), 'close.js writes a taken: line, not a box');
 assert.ok(!/- \[ \] <question>/.test(read('briefs/common.md')), 'no decision box anywhere');
 for (const f of ['briefs/planner.md', 'briefs/implementer.md']) {
-  assert.ok(/only if a user could see/.test(read(f)), `${f} reports only user-visible decisions`);
+  assert.ok(/only for a ruling a user could see or a shape the code will keep/.test(read(f)), `${f} reports what a user sees and what the code keeps`);
 }
+// Too slim (2026-12-10): ristretto is for developers, so prep asks how it is built where the code
+// will keep the answer, and the build reports the shapes it chose alone. A product owner opts out in
+// the setup; nobody opts in.
+assert.ok(/developer who will own this code/.test(read('commands/prep.md')) && /you are: product owner/.test(read('commands/prep.md')), 'prep asks how it is built, unless the setup says product owner');
+assert.ok(/## Prep\r?\nyou are: product owner/.test(read('reference/setup.md')), 'the setup file carries the product-owner opt-out');
 for (const f of [...COMMANDS, 'commands/status.md', 'commands/help.md', 'README.md']) {
   assert.ok(!read(f).includes('decisions ok'), `${f} must not ask the user to confirm decisions`);
 }

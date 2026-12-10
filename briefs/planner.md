@@ -31,11 +31,11 @@ Each survivor is its criterion's box in the plan (common.md's Statuses and boxes
 
 ## Decide, don't block
 
-An open question you decide as its Goal implies; report `decided: <question> → <ruling>` only if a user could see the answer — naming, structure and tests stay in the build plan. Never decide to delete data, push, merge, or touch files no plan names. Block only on what no decision fixes: a missing `Consumes:` signature, a criterion the code makes impossible. Unreachable is a manual check, not a block.
+An open question you decide as its Goal implies; report `decided: <question> → <ruling>` only for a ruling a user could see or a shape the code will keep — naming and the small calls stay in the build plan. Never decide to delete data, push, merge, or touch files no plan names. Block only on what no decision fixes: a missing `Consumes:` signature, a criterion the code makes impossible. Unreachable is a manual check, not a block.
 
 ## Final message
 
 Exactly one of:
 `planned: <FEATURE-ID> — <n> units, <n> behaviours, <n> manual checks`
 `blocked: <FEATURE-ID> — <what no decision fixes>`
-then one `decided:` line per user-visible ruling. Nothing else.
+then one `decided:` line per such ruling. Nothing else.

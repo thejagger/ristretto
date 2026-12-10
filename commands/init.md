@@ -17,7 +17,7 @@ Init installs nothing and changes nothing unasked. It never writes `CLAUDE.md` o
 
 ## 2. The overview
 
-One block per point: gates and tests · running the app · looking at the app · login · git · tickets · notes. Each option gets a score out of 5 with its reason and its state (`connected`, `in the repo`, `not installed`), then your recommendation in a clause. A recommendation may be something missing; show it even when everything already works. Under gates and tests, show the slow tail: the tests over `slowTest` and their share of the suite's time, from its report — where there is one, recommend splitting them into a slow suite, as a refactor to prep. On a rerun, show only what changed — a tool gone, a new one — and what you would change.
+One block per point: gates and tests · running the app · looking at the app · login · git · tickets · prep · notes. Prep is one line — who plans here, a developer unless the owner says product owner. Each option gets a score out of 5 with its reason and its state (`connected`, `in the repo`, `not installed`), then your recommendation in a clause. A recommendation may be something missing; show it even when everything already works. Under gates and tests, show the slow tail: the tests over `slowTest` and their share of the suite's time, from its report — where there is one, recommend splitting them into a slow suite, as a refactor to prep. On a rerun, show only what changed — a tool gone, a new one — and what you would change.
 
 ## 3. Talk it through
 

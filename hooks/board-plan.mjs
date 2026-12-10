@@ -231,7 +231,7 @@ export function rulingOf(text) {
   return at ? { topic: text.slice(0, at.index).trim(), ruling: text.slice(at.index + at[0].length).trim() } : { topic: '', ruling: String(text ?? '').trim() };
 }
 
-// The plan's Decisions: a prep ruling is a plain item (taken false); a user-visible choice the
+// The plan's Decisions: a prep ruling is a plain item (taken false); a choice the
 // agent made during a build is `taken: <question> → <ruling>` — in force, information, never a
 // question. An early 0.22 build wrote those as `[ ]`/`[x]` boxes; they read as taken too. Nested
 // lines join their item.
