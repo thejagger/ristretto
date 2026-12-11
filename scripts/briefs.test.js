@@ -137,7 +137,8 @@ assert.ok(/gate\.js" prove|gate\.js prove/.test(impl), 'the final proof is `gate
 assert.ok(!/30–60 seconds/.test(impl), 'the polling cadence paragraph is replaced by prove');
 assert.ok(/maximum timeout/.test(impl), 'prove is run with the tool\'s maximum timeout, with the background fallback as a conditional');
 assert.ok(!/exactly as `?\.ristretto\.json`? spells them/.test(impl), 'the hand-rolled-command paragraph is replaced by prove');
-assert.ok(words(impl) < 800, `implementer.md is ${words(impl)} words — baseline was 1443`);
+// 2026-12-11: a hung hand-run suite is stopped by pid, never by name; the wait is a Monitor (+31).
+assert.ok(words(impl) < 835, `implementer.md is ${words(impl)} words — baseline was 1443`);
 
 // 9. Together with common.md, a dispatch is well under the 1901-word baseline.
 //    It sat at 1299 when the domain rule landed; that rule binds the implementer too, so the
@@ -148,7 +149,8 @@ assert.ok(words(impl) < 800, `implementer.md is ${words(impl)} words — baselin
 //    1483 with the git rules moved into common.md (2026-11-09): +54, the closer's own rules.
 //    2026-11-20: the setup widens the reach test and who ticks — every role needs it (+81, so +85).
 //    2026-11-21: behaviour tests (+47 in common.md) and the slow test on request (+61 here), so +115.
-assert.ok(words(impl) + words(read('briefs/common.md')) < 1683,
+//    2026-12-11: the hung-suite rule (+31 here), so +32 — a builder nearly killed every Dart process.
+assert.ok(words(impl) + words(read('briefs/common.md')) < 1715,
   'an implementer dispatch must cost well under 1901 words — 1683 is the target, not the baseline');
 
 // 10. Each role brief exists, defers to common.md, and does not restate it.
@@ -189,7 +191,10 @@ assert.ok(!/trim pass/i.test(impl), 'the trim pass went with the reviewer');
 // 13. The config reference keeps only what gate.js cannot detect.
 const cfg = read('reference/config.md');
 // 2026-11-21: the two suites and their four keys need judgment gate.js cannot make (+112).
-assert.ok(words(cfg) < 820, `reference/config.md is ${words(cfg)} words — pull.md carried ~2500`);
+// 2026-12-11: which shell runs a gate, and a report path after a `cd`: init read gate.js for both (+30).
+// 2026-12-11, later: the multi-package contract — report lists, routing, stale reports, repo-wide
+// lint — a planner and a builder read gate.js six times for it in one notarztverband build (+95).
+assert.ok(words(cfg) < 950, `reference/config.md is ${words(cfg)} words — pull.md carried ~2500`);
 assert.ok(/gate\.js" verify|gate\.js verify/.test(cfg), 'it must point at verify for everything detectable');
 for (const gone of ['--no-progress', 'formatPaths must', 'route them instead']) {
   assert.ok(!cfg.includes(gone), `"${gone}" is detected by gate.js now — it must not be text`);
@@ -214,7 +219,8 @@ const pull = read('commands/pull.md');
 // +35 on 2026-11-30 (cap 2010), from a week of real use: the review is scoped to the feature, a new
 // branch is named as the repo names its own, prep's plan commit folds into the feature's, and the
 // close input is written with the Write tool. The MR offer went.
-assert.ok(words(pull) < 2010, `pull.md is ${words(pull)} words — was 8961`);
+// 2026-12-11: review waits for a green verify — a builder started it 4 s after verify (+7).
+assert.ok(words(pull) < 2020, `pull.md is ${words(pull)} words — was 8961`);
 assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, not restate it');
 assert.ok(/gate\.js" arm/.test(pull) && /gate\.js" disarm/.test(pull), 'pull must arm and disarm through gate.js');
 assert.ok(/gate\.js" state/.test(pull) && /gate\.js" verify/.test(pull), 'pull must run the state pre-flight and verify');

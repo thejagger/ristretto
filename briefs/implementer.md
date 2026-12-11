@@ -16,7 +16,7 @@ Common.md's Lean code section binds. Yours alone: no waste in how you work — d
 
 ## Finish with prove
 
-Finish with `node "${CLAUDE_PLUGIN_ROOT}/scripts/gate.js" prove`, run with the tool's maximum timeout. If it cannot finish inside one call, start it in the background and poll it from this turn until it ends — never end a turn with it running. Exit 0 → report. Exit 1 → fix and run it again. Exit 3 → the tree is unverified: stop, and your final message is `blocked: <FEATURE-ID> — gate '<name>' unverified: <the reason prove printed>`.
+Finish with `node "${CLAUDE_PLUGIN_ROOT}/scripts/gate.js" prove`, run with the tool's maximum timeout. If it cannot finish inside one call, start it in the background and wait on it with Monitor — a foreground sleep is refused; never end a turn with it running. A suite you run by hand that hangs: stop its task, then what it left by pid — never by process name, which matches the owner's own processes too. Exit 0 → report. Exit 1 → fix and run it again. Exit 3 → the tree is unverified: stop, and your final message is `blocked: <FEATURE-ID> — gate '<name>' unverified: <the reason prove printed>`.
 
 ## Do not commit or touch the roadmap
 

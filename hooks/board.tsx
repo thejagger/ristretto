@@ -1009,12 +1009,22 @@ export const register: Register = on => {
 
   // Every model request while a run is live, main loop and subagents, counts toward its
   // tokens as it is answered. The run is not drawn, so a count never redraws the pane.
+  // The main agent's answers pin as each one lands, not only at the turn's end: prep and init
+  // ask through AskUserQuestion, so a whole conversation can be one turn, and its pins would wait
+  // for its last message and lose every earlier one.
   on('turn.step', async function* ($, e, next) {
     const res = yield* next(e)
     try {
       await update($, run, r => addTokens(r, res.usage))
     } catch {
       // A missed count must never fail the request.
+    }
+    if (!e.agentId && res?.answer) {
+      try {
+        await pinFrom($, res.answer)
+      } catch {
+        // An answer that pins nothing leaves the pins as they were.
+      }
     }
     return res
   })

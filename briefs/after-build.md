@@ -20,7 +20,7 @@ The setup is the owner's: a builder never edits it, it reports a `setup:` line i
 ## 1. Walk the boxes
 
 1. `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" list <ID>` from the session folder: the open boxes with their `how:` lines.
-2. Walk each box the setup's look tool reaches. Start the app the way the setup's `start:` says, if it isn't running. Log in only as the setup's test user, and only on a local host. `login: you`, or a tool that holds the owner's logins: only while the owner is in this session — the brewer leaves those boxes for the owner.
+2. Walk each box the setup's look tool reaches. Start the app the way the setup's `start:` says, if it isn't running, and wait until its `answers at` address answers before opening it — a server started in the background is not listening yet. Log in only as the setup's test user, and only on a local host. `login: you`, or a tool that holds the owner's logins: only while the owner is in this session — the brewer leaves those boxes for the owner.
 3. Do what the `how:` says, look, and decide:
    - **as expected** → `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" tick <ID> --by "<tool>" --box <n> --saw "<what you saw>"`
    - **not as expected** → the same with `--failed <n> --saw "<what you saw>"`: the box stays open and a line goes under `## Open findings`. Never tick a look that failed.

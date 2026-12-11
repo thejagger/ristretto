@@ -18,7 +18,7 @@ You are the **brewer**, the orchestrator of this folder: you pull its open plans
 
 A builder that died without its line is not the user: check `git status` in its repo. Clean → the same pull once more, with a new builder. Dirty → its half-done work is in that tree, and a pull would stop on it: name it at the end as needing a person.
 
-**Operations are yours:** start the stack, rebuild images, take a database backup before anything converts data, and check small things (does the page render, does the button work) against the running stack, with the setup's tool for looking at the app where there is one.
+**Operations are yours:** start the stack, rebuild images, take a database backup before anything converts data, and check small things (does the page render, does the button work) against the running stack, with the setup's tool for looking at the app where there is one. **Write it down as it happens**, not at the end: `.ristretto/setup.md` is not in git, so no builder's tree is touched. A builder's `setup:` lines go in when it returns, as after-build's §0 says — the next builder reads the setup. What the owner tells you mid-brew that the setup holds — a device now connected, a tool, which checks are yours — is the owner's choice: write it in too. A box you checked while a builder holds the tree: tick it at the first moment no builder is in that repo.
 
 Never merge; push only through `${CLAUDE_PLUGIN_ROOT}/briefs/after-build.md`. Never discard work: a green tree is finished work.
 

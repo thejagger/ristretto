@@ -1820,6 +1820,14 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   assert.ok(known.head === head(d) && known.times['a::new'] === 200, 'disarm moves the list to the commit the build made — got ' + JSON.stringify(known));
   assert.strictEqual(readState(d, 'tests-armed.json'), null, 'disarm removes the armed copy');
 
+  // 120d2. A commit of ristretto's own plans keeps the list: prep's and the brewer's plan commit
+  //        come right before the first build (notarztverband 2026-12-11 ran it unguarded).
+  fs.mkdirSync(path.join(d, 'docs', 'ristretto', 'plans'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'docs', 'ristretto', 'plans', 'p2.md'), '# p2');
+  g(d, 'add', '-A'); g(d, 'commit', '-qm', 'docs(ristretto): plans');
+  assert.strictEqual(realArm(d).status, 0);
+  assert.ok(readState(d, 'tests-armed.json'), 'a plans-only commit since the list keeps the guard on');
+
   // 120e. A list from another commit (a pull, a branch switch) is not trusted: the guard is off, and says so.
   fs.writeFileSync(path.join(d, 'other.txt'), 'theirs'); g(d, 'add', '-A'); g(d, 'commit', '-qm', 'someone else');
   realArm(d);
@@ -1882,6 +1890,22 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   // 120j. The new files are known to state.
   r = gate(e, 'state');
   assert.ok(!/unrecognised:.*(tests\.json|tests-armed\.json|slow\.json)/.test(r.stdout), 'state knows the new files — got ' + r.stdout);
+}
+
+// 164. A backslash path is named at pre-flight (notarztverband, 2026-12-11: init wrote cmd-only
+//      `cd spike\speech\parser && …` into the committed config, which sh reads as `spikespeechparser`).
+//      Forward slashes pass; a quoted `\"` in a command is not a path.
+{
+  let d = gitTmpRepo(JSON.stringify({ gates: { test: 'cd spike\\speech\\parser && node -e "0"' } }));
+  arm(d);
+  let r = gate(d, 'verify');
+  assert.ok(r.stderr.includes('writes a path with backslashes') && r.stderr.includes('"test"'),
+    'a backslash path is named, with its gate — got ' + r.stderr.slice(0, 400));
+  d = gitTmpRepo(JSON.stringify({ gates: { test: 'node -e "process.stdout.write(\\"ok\\")"',
+    testChanged: [{ name: 'p', match: ['**'], cmd: 'cd spike/speech && node -e "0"' }] } }));
+  arm(d);
+  r = gate(d, 'verify');
+  assert.ok(!r.stderr.includes('backslashes'), 'forward slashes and an escaped quote pass — got ' + r.stderr.slice(0, 400));
 }
 
 console.log('gate.test.js: all checks passed');

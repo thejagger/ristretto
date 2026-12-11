@@ -100,7 +100,7 @@ Lint, typecheck and the *full* test gate, ignoring the scoped shortcut and the g
 
 ## 10. Review — one `/code-review`
 
-Skip only when the diff is trivial: under ~15 changed lines and no new logic. When in doubt, review.
+After a green `verify`, never alongside it. Skip only when the diff is trivial: under ~15 changed lines and no new logic. When in doubt, review.
 
 Run `/code-review <level> <absolute path of this repo> — scope: only this feature's work, `git -C <repo> diff HEAD` plus its new untracked files`. The level is `medium` when the feature was built on the easy path (shot, or an unattended `easy` row that did not escalate), `high` otherwise; attended, the user may name another. Always pass the path: the session's folder may not be this repo.
 

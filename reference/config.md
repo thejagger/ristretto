@@ -53,7 +53,9 @@ what it names.
 
 An illustration of the shape, not a template — write the commands this repo actually
 uses. `{file}` (format only) is the touched file; `{files}` is the changed set; both are
-repo-relative, and every gate command runs from the repo root.
+repo-relative, and every gate command runs from the repo root, through the platform's shell —
+cmd on Windows, sh elsewhere. After a `cd`, a command writes its report relative to where it
+stands; `testReport` names the same file from the root.
 
 On more than one stack, `testChanged` is a list of routes instead of one string — each
 entry sees only the paths it matches, and an empty `cmd` claims a path and runs nothing:
@@ -70,6 +72,13 @@ entry sees only the paths it matches, and an empty `cmd` claims a path and runs 
 Flutter/Dart's own JSON reporter); once set, a run only blocks on *new* failures, not
 ones already present when the feature started. Probe a candidate path with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/testreport.js" --probe <path>` before writing it in.
+
+`testReport`, and a route's `report`, may be a list: one report per package, merged. Every
+named report is deleted before its gate runs, so a suite that never ran leaves no old green
+behind. A changed path runs every route that claims it; a path no route claims runs the full
+`test`. Only tests are scoped: `lint` and `typecheck` always run repo-wide. On several
+packages, a small runner in the repo's own language that runs each suite and writes its
+report beats a chain of `cd … &&`: it reads the same on every OS.
 
 Four keys tune the runner, each a number of seconds: `silence` (how long a gate may
 print nothing before it's judged hung), `timeouts` (a hard cap on total runtime, off by

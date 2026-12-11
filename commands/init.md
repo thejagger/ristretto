@@ -15,6 +15,8 @@ Init installs nothing and changes nothing unasked. It never writes `CLAUDE.md` o
 - **This machine:** which command-line clients for the repo's host are installed and signed in.
 - On a rerun: read the existing `.ristretto/setup.md` and compare.
 
+A probe — a test report, a trial run — writes to your scratchpad, never into the repo: `.ristretto/` holds the setup, and nothing init tries may delete or overwrite it.
+
 ## 2. The overview
 
 One block per point: gates and tests · running the app · looking at the app · login · git · tickets · prep · notes. Prep is one line — who plans here, a developer unless the owner says product owner. Each option gets a score out of 5 with its reason and its state (`connected`, `in the repo`, `not installed`), then your recommendation in a clause. A recommendation may be something missing; show it even when everything already works. Under gates and tests, show the slow tail: the tests over `slowTest` and their share of the suite's time, from its report — where there is one, recommend splitting them into a slow suite, as a refactor to prep. On a rerun, show only what changed — a tool gone, a new one — and what you would change.
@@ -23,11 +25,11 @@ One block per point: gates and tests · running the app · looking at the app ·
 
 The owner picks, overrules, adds prose for `Notes`. Ask only where the answer changes what the setup says, always with your recommended answer.
 
-The board shows init's points as it shows prep's. End a turn in which a point moved with one line per point, named as in the overview: `open: <point> — <the question>`, then `decided: <point> → <the choice>` once it is, and `found: <one fact>` for what the scan found that a choice rests on.
+The board shows init's points as it shows prep's. In every message in which a point moved — the one that asks, and the one after the answer — one line per point, named as in the overview: `open: <point> — <the question>`, then `decided: <point> → <the choice>` once it is, and `found: <one fact>` for what the scan found that a choice rests on.
 
 ## 4. Prove the path once
 
-Start the app the chosen way, open it with the chosen tool, log in as the test user; a `none yet` slot has nothing to prove. What failed is said, and written into the file — never papered over.
+Start the app the chosen way, wait until it answers, open it with the chosen tool, log in as the test user; a `none yet` slot has nothing to prove. What failed is said, and written into the file — never papered over.
 
 ## 5. Write `.ristretto/setup.md`
 

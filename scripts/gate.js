@@ -981,6 +981,19 @@ const readJson = (p) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 const headNow = () => { const h = git('rev-parse --verify --quiet HEAD'); return h === null ? null : (h.trim() || null); };
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 
+// Whether a known-test list written on `listHead` still says which tests are old on `head`. Yes on
+// its own commit, and across commits that touch only ristretto's own plans: prep and the brewer
+// commit the roadmap and plans just before the first build, and no test arrives with them — the
+// notarztverband brew (2026-12-11) ran its first build, the one that added eight suites, unguarded.
+function listHolds(listHead, head) {
+  if (listHead === head) return true;
+  if (!/^[0-9a-f]{7,40}$/.test(String(listHead)) || !/^[0-9a-f]{7,40}$/.test(String(head))) return false;
+  if (git(`merge-base --is-ancestor ${listHead} ${head}`) === null) return false;
+  const changed = git(`diff --name-only ${listHead} ${head}`);
+  if (changed === null) return false;
+  return changed.split('\n').filter(Boolean).every((p) => p.startsWith('docs/ristretto/'));
+}
+
 // Written whole or not at all: `arm` reads tests.json without the gate lock.
 function writeJsonAtomic(p, value) {
   const tmp = `${p}.${process.pid}.tmp`;
@@ -1201,6 +1214,20 @@ function auditStaticConfig() {
         break;
       }
     }
+  }
+
+  // A backslash path. Gates run through the platform's shell — cmd on Windows, sh elsewhere — and
+  // `.ristretto.json` is committed, so it reaches both. sh reads `spike\speech` as `spikespeech`;
+  // forward slashes are read the same by both, `cd` in cmd included.
+  const BACKSLASH = /[\w.]\\[\w.]/;
+  const all = ['format', 'lint', 'typecheck', 'test', 'testSlow', 'testChanged'].flatMap((key) =>
+    (Array.isArray(gates[key]) ? gates[key].map((route) => (route && route.cmd) || '') : [gates[key] || ''])
+      .map((cmd) => [key, cmd]));
+  const slashed = all.find(([, cmd]) => typeof cmd === 'string' && BACKSLASH.test(cmd));
+  if (slashed) {
+    console.error(`ristretto: "${slashed[0]}" writes a path with backslashes: ${slashed[1]}`);
+    console.error('  Gates run through cmd on Windows and sh elsewhere, and this file is committed: sh drops the');
+    console.error('  backslashes. Write paths with forward slashes — both shells read them, cd in cmd included.');
   }
 
   // Every changed path this config's routes don't cover. Reported at pre-flight, where it costs
@@ -1578,7 +1605,7 @@ async function main() {
       // from another commit would blame the build for tests that arrived with a pull.
       const knownTests = readJson(testsPath);
       const headAtArm = headNow();
-      if (knownTests && knownTests.times && headAtArm && knownTests.head === headAtArm) {
+      if (knownTests && knownTests.times && headAtArm && listHolds(knownTests.head, headAtArm)) {
         writeJsonAtomic(testsArmedPath, { head: headAtArm, times: knownTests.times, testMs: observedQuiet['test:ms'] ?? null });
       } else {
         try { fs.unlinkSync(testsArmedPath); } catch { /* none */ }

@@ -59,13 +59,13 @@ You are planning with the developer who will own this code: how it is built is t
 
 You notice from the conversation when the points are settled; there is no phrase for it. Then offer the plan.
 
-The board pins what the chat scrolls away. End a turn in which something moved with one line for each:
+The board pins what the chat scrolls away, from each message as it lands. In every message in which something moved since your last pins — the one that asks, and the one after the answer — write one line for each:
 
 - `open: <topic> — <the question>` for a point still to settle,
 - `decided: <topic> → <ruling>` once it is,
 - `found: <one fact>` for something read in the code, a doc or the ticket that a decision rests on.
 
-One short topic per point, the same words every time it comes up. A turn where nothing moved gets no such lines.
+One short topic per point, the same words every time it comes up. A message where nothing moved gets no such lines.
 
 ## 3. Split only on a real seam
 
@@ -107,7 +107,7 @@ Show the plan in chat once, and change what the user corrects.
 
 ## 5. Build it now?
 
-Ask it, as the last thing prep does. Once the plan is agreed, yes or no, and only where this repo's setup has a `## Tickets`: post it as `${CLAUDE_PLUGIN_ROOT}/briefs/after-build.md`'s Tickets says.
+Ask it, as the last thing prep does. It is an offer, not a point: no `open:` line. Once the plan is agreed, yes or no, and only where this repo's setup has a `## Tickets`: post it as `${CLAUDE_PLUGIN_ROOT}/briefs/after-build.md`'s Tickets says.
 
 - **Yes** → put the repo on the feature's branch unless it is already on a branch that isn't the default one — a new one named as the repo's remote branches are (`git branch -r --sort=-committerdate`): the bare ticket key, their prefix, else `feature/<FEATURE-ID>` — and commit the plans and the roadmap rows as `docs(<FEATURE-ID>): plan` (stage only those files). Then one feature: start a fresh general-purpose subagent in the background, on your model, whose whole task is `/ristretto:pull <FEATURE-ID> unattended` — it is a builder, as brew's are, and arms as one. Several: invoke `/ristretto:brew` with the Skill tool, never by reading its file — an invoked skill's text is what stays when the conversation is summarized. When the builder returns, show its report as it came, then, where this repo has a setup, follow `after-build.md`.
 - **No** → the features stay `planned` for the next brew. Leave the files uncommitted and say so in one line.

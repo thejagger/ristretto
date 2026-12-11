@@ -709,6 +709,31 @@ describe('v1: the steps, prep and its pins', () => {
     expect(pins.points.length).toBe(2)
   })
 
+  test('prep pins each answer as it lands, before the turn ends; a subagent step pins nothing', async ($, on) => {
+    const said: Record<string, string> = {}
+    on('turn.step', async function* (_$: any, e: any) {
+      return { turnId: e.turnId, index: e.index, answer: said[`${e.agentId ?? ''}#${e.index}`] ?? '', toolUses: [], stopReason: 'tool_use', usage: null }
+    })
+    const { w } = await start($, on)
+    const step = async (index: number, answer: string, agentId?: string) => {
+      said[`${agentId ?? ''}#${index}`] = answer
+      const s = ($ as any).turn.step({ turnId: 't', index, model: 'm', messageCount: 1, ...(agentId ? { agentId } : {}) })
+      for await (const _ of s) { /* drain */ }
+      await s.result
+    }
+    await $.command.run({ command: 'ristretto:prep', args: 'p1' } as any).catch(() => {})
+    await step(0, 'Overview.\n\nopen: State — Riverpod or Bloc?\nfound: Flutter 3.47 here.')
+    expect(w.state!.pins.points).toEqual([{ topic: 'State', question: 'Riverpod or Bloc?', ruling: null }])
+    await step(1, 'decided: State → Riverpod')
+    expect(w.state!.pins.points).toEqual([{ topic: 'State', question: 'Riverpod or Bloc?', ruling: 'Riverpod' }])
+    await step(2, 'decided: Other → x', 'sub1')
+    expect(w.state!.pins.points.length).toBe(1)
+    // The turn's end re-reads its last answer: the same lines change nothing.
+    await $.turn.complete(turnEnd('decided: State → Riverpod') as any).catch(() => {})
+    expect(w.state!.pins.points.length).toBe(1)
+    expect(w.state!.pins.found).toEqual(['Flutter 3.47 here.'])
+  })
+
   test('prep starting its own builder ends prep: its pins do not come back after the build', async ($, on) => {
     const { w } = await start($, on)
     await $.command.run({ command: 'ristretto:prep', args: 'p1' } as any).catch(() => {})
