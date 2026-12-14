@@ -10,10 +10,10 @@ Read `.ristretto/setup.md` (session start printed it). A section it lacks means 
 
 ## 0. Refresh the setup
 
-The setup is the owner's: a builder never edits it, it reports a `setup:` line instead — a start command, a test user, a tool that drives the app, added by its build. Take those lines from the reports of the features closed here: your own, your builder's, or every builder's in this repo. For each, work out the edit to `.ristretto/setup.md` in the shape `${CLAUDE_PLUGIN_ROOT}/reference/setup.md` gives, never with a password:
+The setup is the owner's: a builder never edits it, it reports a `setup:` line instead — a start command, a test user, a tool that drives the app, added by its build. Take those lines from the reports of the features closed here: your own, your builder's, or every builder's in this repo. Then read `.ristretto/setup.md` again, as it is on disk now — the owner or an earlier refresh may have written to it since — and drop every line it already holds: that is neither an edit nor an ask. For each line left, work out the edit to `.ristretto/setup.md` in the shape `${CLAUDE_PLUGIN_ROOT}/reference/setup.md` gives, never with a password:
 
 - **It fills a `none yet` slot** in a section the setup has → make the edit, add ` · updated <YYYY-MM-DD> after <ID>` to the header comment, and report `setup updated: <slot> → <value>`.
-- **It adds a fact no slot holds** — a path, a port, a workaround — and changes nothing the owner chose → add it under `## Notes` (create it), as above.
+- **It adds a fact no slot holds** — a path, a port, a workaround — and changes nothing the owner chose → add it under `## Notes` (create it), as above; a new thing to look at gets its own entry under `## Look at the app`.
 - **It changes or drops what the owner chose**, or needs a section the setup lacks → never edit; ask, with your recommended answer: in this session if the owner is here, in the brewer's final report otherwise. On a yes, edit as above.
 
 `.ristretto/` is not in git: nothing to commit. The walk below already uses the updated setup.
@@ -21,14 +21,19 @@ The setup is the owner's: a builder never edits it, it reports a `setup:` line i
 ## 1. Walk the boxes
 
 1. `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" list <ID>` from the session folder: the open boxes with their `how:` lines.
-2. Walk each box the setup's look tool reaches. Start the app the way the setup's `start:` says, if it isn't running, and wait until its `answers at` address answers before opening it — a server started in the background is not listening yet. Log in only as the setup's test user, and only on a local host. `login: you`, or a tool that holds the owner's logins: only while the owner is in this session — the brewer leaves those boxes for the owner.
+2. Each box looks at one thing the repo produces — a page, a window, a phone screen, a file. Take that thing's entry under `## Look at the app`; an older setup's single `tool:` line is the entry for what it reaches, `runs: in the background` where it says so, `with the owner` where it holds the owner's logins, `on the screen` otherwise.
+   - No entry reaches it, or it says `walks it: you` → only the owner can: leave it for the owner.
+   - `runs: on the screen` or `with the owner`, or `login: you` → only while the owner is in this session. The brewer leaves it for "run the checks", not for the owner to do by hand.
+   - `runs: in the background` → walk it.
+
+   Start it the way its `start:` says, if it isn't running, and wait until its `answers at` answers before looking — a server started in the background is not listening yet. Run the tool exactly as the entry spells it, a full path included. Log in only as the setup's test user, and only on a local host.
 3. Do what the `how:` says, look, and decide:
    - **as expected** → `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" tick <ID> --by "<tool>" --box <n> --saw "<what you saw>"`
    - **not as expected** → the same with `--failed <n> --saw "<what you saw>"`: the box stays open and a line goes under `## Open findings`. Never tick a look that failed.
    - **could not do it** → leave the box for the owner, untouched.
    The number is the box's `box` from `list`; it stays put after a tick, so one call per look is fine. `--saw` is one line — what you saw, not what you expected: a number, a text on screen, a state.
 4. Commit the plan file only, in its repo: with `--amend --no-edit` while the feature's `feat(<ID>)` commit is the tip and `git branch -r --contains HEAD` prints nothing, so the feature stays one commit; else as `docs(<ID>): checks walked`.
-5. Report line: `checked for you: <ID> — <n> ticked, <m> not as expected, <k> left for you`, with the feature's new hash after an amend.
+5. Report line: `checked for you: <ID> — <n> ticked, <m> not as expected, <j> for "run the checks", <k> left for you`, with the feature's new hash after an amend.
 
 ## 2. Push
 

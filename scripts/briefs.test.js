@@ -477,7 +477,10 @@ assert.ok(/announce the next step instead of taking it/.test(brew) && /offer to 
   for (const s of ['reference/setup.md', 'reference/config.md', '.ristretto/setup.md', 'settings.local.json']) assert.ok(init.includes(s), `init names ${s}`);
   assert.ok(!init.includes('.claude/settings.json'), 'init never writes the shared settings.json');
   for (const s of ['repeatable in gates', 'runs in the background', 'visible to the owner', "holds the owner's logins"]) assert.ok(book.includes(s), `the rulebook names "${s}"`);
-  assert.ok(words(book) < 700, `reference/setup.md is ${words(book)} words`);
+  // 2026-12-14 (cap 700 → 820): one look entry per thing the repo produces, with its tool as it runs and
+  //   whether it runs in the background, on the screen or with the owner. A desktop app with no tool
+  //   and no "needs the screen" was given to the owner by a brew whose builders could not reach it.
+  assert.ok(words(book) < 820, `reference/setup.md is ${words(book)} words`);
   const NAMES = ['Flutter', 'Dart', 'Playwright', 'Puppeteer', 'Selenium', 'Cypress', 'Chrome', 'Chromium', 'Firefox', 'Safari',
     'React', 'Angular', 'Vue', 'Svelte', 'Spring', 'Django', 'Rails', 'Laravel', 'Docker', 'Kubernetes', 'GitLab', 'GitHub',
     'glab', 'gh', 'Notion', 'Jira', 'Linear', 'Supabase', 'Postgres', 'Java', 'Kotlin', 'Swift', 'Python', 'JavaScript',
@@ -512,6 +515,15 @@ assert.ok(/announce the next step instead of taking it/.test(brew) && /offer to 
   assert.ok(read('commands/init.md').includes('`none yet`'), 'init writes `none yet` slots on a bare project');
   assert.ok(read('commands/prep.md').includes('`none yet`') && read('commands/status.md').includes('`none yet`'), 'prep and status name a `none yet` slot');
   assert.ok(read('commands/brew.md').includes('setup updated:'), "the brewer's final report carries after-build's `setup updated:` lines");
+  // 2026-12-14: a brewer asked for two setup lines the file already held, and builders wrote
+  //   "setup: none new — /ristretto:init would record it". The setup is reread before any ask, and a
+  //   builder reports the fact itself.
+  assert.ok(/read `\.ristretto\/setup\.md` again[^\n]*drop every line it already holds/.test(ab), 'after-build rereads the setup before it edits or asks');
+  assert.ok(/not a pointer to init/.test(pull) && /never left to init/.test(read('briefs/implementer.md')), 'a builder reports the setup fact itself, never defers it to init');
+  // 2026-12-14: one look entry per thing the repo produces; reach tells "a builder can't" from "only the owner can".
+  for (const s of ['runs: in the background', 'on the screen', 'with the owner', 'walks it: you', 'full path']) assert.ok(book.includes(s), `the setup shape names "${s}"`);
+  assert.ok(/walks it: you`[^\n]*only the owner can/.test(ab) && /leaves it for "run the checks"/.test(ab), 'the walk tells a builder-unreachable look from an owner-only one');
+  assert.ok(/single `tool:` line/.test(ab), 'an older single-tool setup still reads');
 }
 
 // 37. Behaviour tests and a fast suite by construction (2026-11-21, design

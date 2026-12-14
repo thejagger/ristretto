@@ -36,7 +36,7 @@ Read-only. Its `format:` line first. `current` or `no roadmap` → continue. `be
 
 ## 1. Resolve the target — trust the roadmap
 
-Read `docs/ristretto/roadmap.md`; take it at its word.
+Read `docs/ristretto/roadmap.md`.
 
 - **`done`** → stop, tell the user, cite its commit (`git log --oneline -E --grep "^[a-z]+\(<FEATURE-ID>\):"`), and list what its plan still leaves open: `[ ] [human]` boxes and `## Open findings`, then its `taken:` decisions as information. Do not re-implement.
 - **`blocked`** → attended: show the reason, ask whether to proceed. Unattended: proceed — the brewer fixed it or ruled on it.
@@ -48,7 +48,7 @@ Read `docs/ristretto/roadmap.md`; take it at its word.
 
 ## 3. Pre-flight
 
-Read the rest of what step 0's `state` printed — it does not run again.
+Read the rest of step 0's `state` output; it does not run again.
 
 Read-only. Another live session's marker, a dirty tree, or a leftover build plan → show what it printed, stop. Not a stop: this feature's own build plan from an earlier parked pull (`git stash list` shows `ristretto <FEATURE-ID> blocked`); the planner overwrites it. A tree marked PROVEN GREEN is finished work — tell the user to commit it, never discard it. `left alone:` names the user's untracked files — never move, commit, stash or delete them.
 
@@ -158,10 +158,10 @@ The report is for trying the feature: short lines, nothing around them.
   test:   <the exact steps — URL, button, command — and what they should see>
   decided for you: <question> → <ruling>; …  (overrule: `/ristretto:prep overrule`)
   open:   <each manual check with its how:, each finding left open, anything unfinished; a slow test this build touched: `say "run the slow tests"`> — or —
-  setup:  <a start command, test user or tool that drives the app this build added> — only then
+  setup:  <what this build added or found, in full: a start command, test user, look tool by full path> — only then
 ```
 
-Never edit `.ristretto/setup.md`; the `setup:` line changes it. No setup printed → end that line `— /ristretto:init would record it`.
+Never edit `.ristretto/setup.md`; this line changes it, so give the fact, not a pointer to init. No setup printed → end it `— /ristretto:init would record it`.
 
 Blocked: `⏸ <FEATURE-ID> — <what it needs, from whom>`, and its stash.
 
