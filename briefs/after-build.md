@@ -13,6 +13,7 @@ Read `.ristretto/setup.md` (session start printed it). A section it lacks means 
 The setup is the owner's: a builder never edits it, it reports a `setup:` line instead — a start command, a test user, a tool that drives the app, added by its build. Take those lines from the reports of the features closed here: your own, your builder's, or every builder's in this repo. For each, work out the edit to `.ristretto/setup.md` in the shape `${CLAUDE_PLUGIN_ROOT}/reference/setup.md` gives, never with a password:
 
 - **It fills a `none yet` slot** in a section the setup has → make the edit, add ` · updated <YYYY-MM-DD> after <ID>` to the header comment, and report `setup updated: <slot> → <value>`.
+- **It adds a fact no slot holds** — a path, a port, a workaround — and changes nothing the owner chose → add it under `## Notes` (create it), as above.
 - **It changes or drops what the owner chose**, or needs a section the setup lacks → never edit; ask, with your recommended answer: in this session if the owner is here, in the brewer's final report otherwise. On a yes, edit as above.
 
 `.ristretto/` is not in git: nothing to commit. The walk below already uses the updated setup.

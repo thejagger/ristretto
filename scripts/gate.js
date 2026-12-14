@@ -985,10 +985,11 @@ const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 // its own commit, and across commits that touch only ristretto's own plans: prep and the brewer
 // commit the roadmap and plans just before the first build, and no test arrives with them — the
 // notarztverband brew (2026-12-11) ran its first build, the one that added eight suites, unguarded.
+// The two trees are compared, not the history: after-build amends a tick into the feature's commit,
+// which leaves the list on a commit that is no longer an ancestor, with only a plan between them.
 function listHolds(listHead, head) {
   if (listHead === head) return true;
   if (!/^[0-9a-f]{7,40}$/.test(String(listHead)) || !/^[0-9a-f]{7,40}$/.test(String(head))) return false;
-  if (git(`merge-base --is-ancestor ${listHead} ${head}`) === null) return false;
   const changed = git(`diff --name-only ${listHead} ${head}`);
   if (changed === null) return false;
   return changed.split('\n').filter(Boolean).every((p) => p.startsWith('docs/ristretto/'));
@@ -1817,7 +1818,10 @@ async function main() {
   // no status. Not while a build is armed: a run this long would hold the gate lock for all of it,
   // and every stop of that build would come back unverified. 0 green, 1 red, 2 refused, 3 neither.
   if (MODE === 'slow') {
-    if (fs.existsSync(markerPath) && (markerIdleMs(markerPath) ?? 0) <= MARKER_MAX_IDLE_MS) {
+    // One file through {files} is the build's own red-then-green for a test the owner asked for
+    // (implementer.md): short, and the build's own. Only the whole suite holds the lock too long.
+    const oneFile = ARG === '--only' && !!process.argv[4] && String(gates.testSlow || '').includes('{files}');
+    if (!oneFile && fs.existsSync(markerPath) && (markerIdleMs(markerPath) ?? 0) <= MARKER_MAX_IDLE_MS) {
       console.error('ristretto: a build is armed in this repo — the slow suite waits until it is done, since it would');
       console.error('  hold the gate lock for its whole run and leave every stop of that build unverified.');
       process.exit(2);

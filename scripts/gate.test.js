@@ -1827,6 +1827,14 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   g(d, 'add', '-A'); g(d, 'commit', '-qm', 'docs(ristretto): plans');
   assert.strictEqual(realArm(d).status, 0);
   assert.ok(readState(d, 'tests-armed.json'), 'a plans-only commit since the list keeps the guard on');
+  // 120d3. …and so does after-build's amend of a tick into that commit: the list's commit is no
+  //        longer an ancestor, but only a plan differs (notarztverband, abbbcd4 → d83a984).
+  const listed = readState(d, 'tests.json').head;
+  fs.writeFileSync(path.join(d, 'docs', 'ristretto', 'plans', 'p2.md'), '# p2\n- [x] seen');
+  g(d, 'add', '-A'); g(d, 'commit', '-q', '--amend', '--no-edit');
+  assert.ok(listed !== head(d));
+  assert.strictEqual(realArm(d).status, 0);
+  assert.ok(readState(d, 'tests-armed.json'), 'an amended plan tick keeps the guard on');
 
   // 120e. A list from another commit (a pull, a branch switch) is not trusted: the guard is off, and says so.
   fs.writeFileSync(path.join(d, 'other.txt'), 'theirs'); g(d, 'add', '-A'); g(d, 'commit', '-qm', 'someone else');
@@ -1867,6 +1875,15 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   r = slow(d);
   assert.strictEqual(r.status, 2, 'slow refuses while a build is armed');
   assert.ok(/armed/.test(r.stderr), 'and says why — got ' + r.stderr);
+  assert.strictEqual(slow(d, '--only', 'e2e/x.js').status, 2, 'without {files}, --only runs the whole suite, so it is refused too');
+  // 120h2. …but one file through {files} is the build's own red-then-green (implementer.md tells it
+  //        to run exactly that mid-build; notarztverband's v1-voice was refused, 2026-12-11).
+  const one = tmpRepo(JSON.stringify({ gates: { test: PASS, testSlow: 'node -e "require(\'fs\').writeFileSync(\'oneran\', process.argv[1])" {files}', slowPaths: ['e2e/**'] } }));
+  fs.mkdirSync(path.join(one, '.ristretto'), { recursive: true });
+  fs.writeFileSync(path.join(one, '.ristretto', 'pulling'), 'x');
+  r = slow(one, '--only', 'e2e/a.js');
+  assert.notStrictEqual(r.status, 2, 'one slow file runs while armed — got ' + r.stderr);
+  assert.ok(fs.existsSync(path.join(one, 'oneran')), 'and it ran');
   fs.unlinkSync(path.join(d, '.ristretto', 'pulling'));
   for (const f of ['gate-green', 'suite.json', 'tests.json']) { try { fs.unlinkSync(path.join(d, '.ristretto', f)); } catch { /* none */ } }
   r = slow(d);
