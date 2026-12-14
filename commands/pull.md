@@ -39,11 +39,11 @@ Read-only. Its `format:` line first. `current` or `no roadmap` → continue. `be
 
 Read `docs/ristretto/roadmap.md`.
 
-- **`done`** → cite its commit (`git log --oneline -E --grep "^[a-z]+\(<FEATURE-ID>\):"`), list what its plan leaves open — `[ ] [human]` boxes, `## Open findings` numbered — then its `taken:` decisions as information. Never re-implement. Findings to fix (`fix <n>,…`, or the user's pick) take the fix lane below; none → stop.
+- **`done`** → cite its commit (`git log --oneline -E --grep "^[a-z]+\(<FEATURE-ID>\):"`), list what its plan leaves open — `[ ] [human]` boxes, `## Open findings` numbered, later ones with why — then its `taken:` decisions as information. Never re-implement. Findings to fix (`fix <n>,…`, or the user's pick) take the fix lane below; none → stop.
 - **`blocked`** → attended: show the reason, ask whether to proceed. Unattended: proceed — the brewer fixed it or ruled on it.
 - **`next`** → the top `planned` row whose `Depends:` are all `done`. A `<folder>/<id>` dependency is looked up in `../<folder>/docs/ristretto/roadmap.md`; a missing folder or row is not done. None → stop and say what each is waiting on. A named ID with unfinished `Depends:` → attended: warn and ask.
 
-**The fix lane:** steps 3–6, where a feature branch holding its commit is its branch; step 10's fixer, with those findings, instead of 7–8; then 9, 10, 11 with `fixed`, 13 (its walk looks again at a failed box) and 14. The user's answer to a product question it raises is a `decided:` line.
+**The fix lane:** steps 3–6 (its branch: one holding its commit); 10's fixer with those findings, not 7–8; 9; 10's review at `low` only for a fix with no red→green test; 11 with `fixed`; 13, whose walk looks again at a failed box; 14. A product answer from the user is a `decided:` line.
 
 ## 2. Read the plan
 

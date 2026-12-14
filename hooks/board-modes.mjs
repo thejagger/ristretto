@@ -125,6 +125,8 @@ function restView({ story }) {
       strip: done.length ? { n, done: done.length, live: null, red: blocked.length } : null, caption: null,
     },
     checks, blocked, taken,
+    // Counts only, from the plans: the triage (what needs what) is in chat, where probes can run.
+    tally: story.tally ?? { findings: 0, nits: 0, later: 0 },
     // What is the owner's to test, a card per feature; what was decided for them, three per feature.
     features: byFeature(checks).map(({ rows, ...f }) => ({ ...f, checks: rows.map(checkRow), decided: taken.filter((t) => featureKey(t) === f.key).length })),
     decided: byFeature(taken).map(({ rows, ...f }) => ({ ...f, total: rows.length, points: rows.slice(0, SHOWN).map(rulingRow), more: Math.max(0, rows.length - SHOWN) })),

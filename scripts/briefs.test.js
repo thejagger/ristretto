@@ -488,7 +488,7 @@ assert.ok(/announce the next step instead of taking it/.test(brew) && /offer to 
   // 2026-12-14 (cap 700 → 820): one look entry per thing the repo produces, with its tool as it runs and
   //   whether it runs in the background, on the screen or with the owner. A desktop app with no tool
   //   and no "needs the screen" was given to the owner by a brew whose builders could not reach it.
-  assert.ok(words(book) < 820, `reference/setup.md is ${words(book)} words`);
+  assert.ok(words(book) < 875, /* 2026-12-14: needs: and else:, the one thing ristretto cannot start itself */ `reference/setup.md is ${words(book)} words`);
   const NAMES = ['Flutter', 'Dart', 'Playwright', 'Puppeteer', 'Selenium', 'Cypress', 'Chrome', 'Chromium', 'Firefox', 'Safari',
     'React', 'Angular', 'Vue', 'Svelte', 'Spring', 'Django', 'Rails', 'Laravel', 'Docker', 'Kubernetes', 'GitLab', 'GitHub',
     'glab', 'gh', 'Notion', 'Jira', 'Linear', 'Supabase', 'Postgres', 'Java', 'Kotlin', 'Swift', 'Python', 'JavaScript',
@@ -540,6 +540,16 @@ assert.ok(/announce the next step instead of taking it/.test(brew) && /offer to 
   // 2026-12-14: an unattended builder downloaded fonts into the repo, and no decision named it.
   assert.ok(/downloaded into the repo[^\n]*licence/.test(read('briefs/implementer.md')), 'a download is a decision, with its source and licence');
   assert.ok(/every download among them/.test(read('commands/brew.md')), "the brewer's final report lists every download");
+  // 2026-12-14: open checks triage (spec 2026-12-14-open-checks-triage-design).
+  const st = read('commands/status.md');
+  for (const g of ['▶ ristretto can check now', '🔌 one step from you', '🙋 only you can', '🐞 findings', '🔍 <n> nits', '⏸ later']) assert.ok(st.includes(g), `the triage has "${g}"`);
+  assert.ok(/confirm\.js" open/.test(st) && /— later: <reason>/.test(st), 'status counts open by confirm.js open and the later mark');
+  assert.ok(/last, the triage/.test(read('commands/brew.md')), "the brewer's final report ends in the triage");
+  assert.ok(/needs:/.test(read('reference/setup.md')) && /`needs:`[^\n]*`else:`/.test(read('commands/init.md')), 'init writes needs: and else:');
+  assert.ok(/Skip a box with `later` unless the owner named it/.test(ab), 'after-build walks pass later boxes by');
+  assert.ok(/later/.test(read('skills/walk/SKILL.md')) && /confirm\.js later/.test(read('skills/confirm/SKILL.md')), 'the skills know the later mark');
+  assert.ok(/review at `low` only for a fix with no red→green test/.test(pull), 'the fix lane reviews only an untested fix');
+  assert.ok(/--to <new ID>/.test(read('commands/prep.md')), 'prep marks every copy of a finding it takes in');
 }
 
 // 37. Behaviour tests and a fast suite by construction (2026-11-21, design

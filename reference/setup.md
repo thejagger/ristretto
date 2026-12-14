@@ -11,7 +11,7 @@ Sort every tool init finds by what it can do:
 - **visible to the owner** — the owner can watch it work
 - **holds the owner's logins** — it acts as the owner, with the owner's own sessions
 
-Establish a tool's properties by looking — its description, its documentation, init's step 4 — never from memory. A tool can have several; say which.
+Establish a tool's properties by looking, never from memory. A tool can have several; say which.
 
 ## Looking at the app
 
@@ -25,6 +25,8 @@ Whatever the app is:
 | Needs the owner's own login | holds the owner's logins | the only way in; it takes over the owner's tool, so never in the background |
 
 One entry per thing the repo produces that a person looks at — a page, a window, a phone screen, a file, a command's output. Each gives its tool or command as it runs, by full path when not on the PATH; how to start it and what answers once it is up; `runs: in the background` (a builder can use it), `on the screen` (it takes the owner's screen) or `with the owner` (it needs the owner's login or hands); and `walks it: you` where the owner keeps those checks. An older setup's single `tool:` line is one entry.
+
+`needs:` is what must hold first that ristretto cannot do itself — a device plugged in, a VPN: a read-only command, what it prints when met, and `else:` the owner's step. It times out in seconds (then it is not met) and never touches a real database or a shared system.
 
 ## Login
 
@@ -52,6 +54,7 @@ Each option in the overview gets a score out of 5 with its reason, and its state
 ## Look at the app
 <what it produces>: <tool or command, as it runs> · runs: in the background | on the screen | with the owner · walks it: ristretto | you
 start: <command> · answers at <url, port or file>
+needs: `<command>` prints <what> · else: <the owner's step>      (only where something must hold first)
 <the same for each other thing it produces>
 login: test user, defined in <path> | you
 

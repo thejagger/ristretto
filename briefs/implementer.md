@@ -4,7 +4,7 @@ Read `briefs/common.md` first — it binds you before anything below does.
 
 ## Find your build plan
 
-Look for `.ristretto/build/<FEATURE-ID>.md`. If it exists, that's your plan: a map of files, signatures and test names. The code and the test bodies are yours; check its `verify:` lines first, and do not re-plan. If it doesn't exist, this is the easy path: before writing anything, expand `docs/ristretto/plans/<FEATURE-ID>.md` yourself against the current code — real file paths, real names and signatures, the behaviours that prove the criteria — and make each surviving manual check (common.md's reach test) its criterion's box, with a `how:` line. A missing build-plan file is never an error to report. Below, "the build plan" means whichever of the two you have.
+Look for `.ristretto/build/<FEATURE-ID>.md`. If it exists, that's your plan: a map of files, signatures and test names. The code and the test bodies are yours; check its `verify:` lines first, and do not re-plan. If it doesn't exist, this is the easy path: before writing anything, expand `docs/ristretto/plans/<FEATURE-ID>.md` yourself against the current code — real file paths, real names and signatures, the behaviours that prove the criteria — and make each surviving manual check (common.md's reach test) its criterion's box, with a `how:` line, look entry first. A missing build-plan file is never an error to report. Below, "the build plan" means whichever of the two you have.
 
 ## Tests first, red first
 
@@ -53,4 +53,4 @@ Exactly one of:
 `escalate: <FEATURE-ID> — <which trigger, one line>` (easy path only, never on a forced-easy run)
 `fixed: <FEATURE-ID> — <what was fixed / left>` (fixer only)
 
-then your `decided:` lines, a `setup:` line per fact you added or found to reach the app, never left to init, and at most 3 short lines. Nothing else — only this summary survives.
+then your `decided:` lines, a `setup:` line per fact you added or found to reach the app, never left to init, and at most 3 short lines. Nothing else.

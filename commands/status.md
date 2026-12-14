@@ -13,13 +13,21 @@ Filter (optional): $ARGUMENTS
 1. Read `docs/ristretto/roadmap.md` in this folder and in each of its direct subfolders: the same set the brewer reads. With more than one, tag every row with its folder and read each row's plan from that folder. None anywhere → tell the user there's no roadmap yet and to run `/ristretto:prep` to start one, then stop.
 2. **Brew gauge.** Lead with a 10-segment gauge of done / total, filled proportionally (round to nearest segment), e.g.:
    `☕ [█████░░░░░] 5/10 brewed`
-   If any `done` feature's plan still has an open box or an open finding, add one line under it: `🔧 2 waiting on you — /ristretto:status checks`. If a setup printed at session start has a `none yet` slot, add one line for it: `⚙ setup: <slot> none yet — a build that adds it fills it, or /ristretto:init`. Where a repo's `.ristretto.json` sets `testSlow`, add one line from its `.ristretto/slow.json`: `slow tests: last run <age> · green | <k> failing | never run` — say "run the slow tests" to run them.
+   If `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" open` counts anything, add one line under it: `🔧 6 checks · 3 findings · 27 nits · 1 later — /ristretto:status checks`. If a setup printed at session start has a `none yet` slot, add one line for it: `⚙ setup: <slot> none yet — a build that adds it fills it, or /ristretto:init`. Where a repo's `.ristretto.json` sets `testSlow`, add one line from its `.ristretto/slow.json`: `slow tests: last run <age> · green | <k> failing | never run` — say "run the slow tests" to run them.
 3. Print a one-line count summary: planned / in-progress / blocked / done.
 4. Print the roadmap rows. If a filter was given, show only matching rows:
    - `open` → everything not `done`
    - `done` → only `done`
    - `blocked` → only `blocked`, each with its recorded reason — this is the **refinement queue** after a `brew` run
-   - `checks` → only `done` rows whose plan (`docs/ristretto/plans/<ID>.md`) still asks a person something, each with what it asks: its open `[ ] [human]` boxes with their `how:` lines, and any open box under `## Manual checks (migrated)`; then its `## Open findings`, numbered, as "open findings" — say in chat which to fix (`/ristretto:pull <ID> fix <n>,…`). Older plans' `note` and `lean` items are records, never your turn. This is the **your-turn queue**: say "manual checks done" in the chat once they are, or "run the checks" to have ristretto do the ones the setup reaches. Decisions taken during a build are not on it — they are in force, not a question.
+   - `checks` → **the triage**: `confirm.js open`, sorted by what each item needs. Run each look entry's `needs:` once (read-only, seconds); a box goes under the first group that fits:
+     - `▶ ristretto can check now` — every entry its `how:` names is met or has no `needs:`; one "run the checks" covers them
+     - `🔌 one step from you` — grouped under the failing entry's `else:`, so a step shows once
+     - `🙋 only you can` — `walks it: you`, or its `how:` names no entry (older plans: say once that prep or init can name them)
+     - `🐞 findings` — numbered as the plan numbers them (`fix <n>` takes those): fix now (`/ristretto:pull <ID> fix <n>,…`), put aside, or to prep; one finding in several features shows once with each number
+     - `🔍 <n> nits` — one line: go through them, or put them all aside
+     - `⏸ later` — each with its reason; one whose `needs:` is met again is `back in reach`
+
+     Open means a box or finding without the owner's `— later: <reason>`; `— → <ID>` went to prep; a nit stays open. Head it with the counts. Each move is the owner's word in chat: put aside or bring back → `confirm.js later|now`. Older plans' `note` and `lean` items are records. Decisions taken during a build are not on it — they are in force, not a question.
    - `easy` → only rows whose `Tier` is `easy`
    - a feature ID → just that row, then its plan's `taken:` decisions as information, with `overrule one in chat: /ristretto:prep overrule <ID> — <what instead>`
    - a flight slug → only rows in that flight

@@ -254,7 +254,7 @@ test('walkRefusesBadNumbers', () => {
   }
   const ok = cli(root, 'tick', 'w', '--by', 'T', '--box', '1', '--saw', 'ok', '--failed', '2', '--saw', 'no', '--date', W);
   assert.strictEqual(ok.status, 0, ok.stderr);
-  assert.deepStrictEqual(JSON.parse(ok.stdout), { plan: file, ticked: [1], kept: [], failed: [2], findings: [1] });
+  assert.deepStrictEqual(JSON.parse(ok.stdout), { plan: file, ticked: [1], kept: [], failed: [2], findings: [1], cleared: 0 });
 });
 
 // The walk's report names the fix, `/ristretto:pull <ID> fix <n>`: n is the finding's number under
@@ -284,6 +284,71 @@ test('walkOneCallPerLookStaysOnItsBox', () => {
   const again = cli(root, 'tick', 's', '--by', 'T', '--box', '1', '--saw', 'x', '--date', W);
   assert.strictEqual(again.status, 2, 'a box already ticked is not open: refuse');
   assert.deepStrictEqual(JSON.parse(cli(root, 'list', 's').stdout).features[0].checks.map((b) => b.box), [3], 'box numbers stay put after a tick');
+});
+
+// 2026-12-14: the owner puts a check or a finding aside with `— later: <reason>`; it stays open and
+// honest, but a blanket tick and a walk pass it by, and a tick strips it.
+const withFindings = `${plan}
+## Open findings
+- a.ts:3 (nit): an unused import
+- b.ts:9: the export drops the last row
+- the mail arrives in Outlook — not as expected in T, 2026-11-20: it went to spam
+`;
+
+test('laterPutsABoxAsideAndBlanketTickSkipsIt', () => {
+  const root = tmp();
+  repo(root, { s: withFindings });
+  const file = path.join(root, 'docs', 'ristretto', 'plans', 's.md');
+  assert.strictEqual(cli(root, 'later', 's', '--box', '1', '--why', 'no device — not here').status, 0);
+  let t = fs.readFileSync(file, 'utf8');
+  assert.ok(t.includes('[ ] [human] a free user sees the upgrade banner — later: no device, not here\n'), t);
+  const listed = JSON.parse(cli(root, 'list', 's').stdout).features[0].checks;
+  assert.deepStrictEqual(listed.map((b) => [b.box, b.later]), [[1, 'no device, not here'], [2, null]], 'list shows the mark; numbers stay');
+  const out = JSON.parse(cli(root, 'tick', 's', '--date', DATE).stdout);
+  assert.deepStrictEqual([out.ticked, out.later], [[2], [1]], 'a blanket tick passes the later box by');
+  t = fs.readFileSync(file, 'utf8');
+  assert.ok(t.includes('[ ] [human] a free user sees the upgrade banner — later:'), 'still open, still marked');
+  const named = JSON.parse(cli(root, 'tick', 's', '--only', '1', '--date', DATE).stdout);
+  assert.deepStrictEqual(named.ticked, [1], 'naming it ticks it');
+  t = fs.readFileSync(file, 'utf8');
+  assert.ok(t.includes('[x] [human] a free user sees the upgrade banner\n'), `a tick strips the mark: ${t}`);
+});
+
+test('nowBringsItBackAndBadNumbersChangeNothing', () => {
+  const root = tmp();
+  repo(root, { s: withFindings });
+  const file = path.join(root, 'docs', 'ristretto', 'plans', 's.md');
+  const before = fs.readFileSync(file, 'utf8');
+  assert.strictEqual(cli(root, 'later', 's', '--box', '9', '--why', 'x').status, 2);
+  assert.strictEqual(cli(root, 'later', 's', '--finding', '9', '--why', 'x').status, 2);
+  assert.strictEqual(cli(root, 'later', 's', '--box', '1').status, 2, 'later needs a reason');
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), before, 'a refusal writes nothing');
+  assert.strictEqual(cli(root, 'later', 's', '--box', '2', '--why', 'needs Outlook').status, 0);
+  assert.strictEqual(cli(root, 'now', 's', '--box', '2').status, 0);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), before, 'now takes the mark off again');
+});
+
+test('openCountsFindingsNitsAndLater', () => {
+  const root = tmp();
+  repo(root, { s: withFindings });
+  assert.strictEqual(cli(root, 'later', 's', '--finding', '2', '--why', 'after the release').status, 0);
+  assert.strictEqual(cli(root, 'later', 's', '--finding', '3', '--to', 's-mail').status, 0);
+  const o = JSON.parse(cli(root, 'open').stdout);
+  assert.deepStrictEqual(o.totals, { checks: 2, findings: 0, nits: 1, later: 1 });
+  assert.deepStrictEqual(o.features[0].findings.map((f) => [f.n, f.state]), [[1, 'nit'], [2, 'later']],
+    'a finding sent to prep is gone from the list; the plan keeps the numbers fix <n> takes');
+  assert.ok(fs.readFileSync(path.join(root, 'docs', 'ristretto', 'plans', 's.md'), 'utf8').includes('it went to spam — → s-mail'));
+});
+
+test('aPassingRewalkTakesItsOwnFindingAway', () => {
+  const root = tmp();
+  repo(root, { s: withFindings });
+  const file = path.join(root, 'docs', 'ristretto', 'plans', 's.md');
+  const r = JSON.parse(cli(root, 'tick', 's', '--by', 'T', '--box', '2', '--saw', 'in the inbox', '--date', DATE).stdout);
+  assert.strictEqual(r.cleared, 1);
+  const t = fs.readFileSync(file, 'utf8');
+  assert.ok(!t.includes('not as expected'), t);
+  assert.ok(t.includes('b.ts:9: the export drops the last row'), 'other findings stay');
 });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }

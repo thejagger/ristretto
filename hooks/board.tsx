@@ -377,6 +377,13 @@ async function writeAt($: EngineInterface, root: string, rec: BoardAtWork) {
 const MAIN = 'main'
 // A run taken up from its arm, until a call tells which builder's it is: `?<root>`.
 const unknown = (agent: string) => agent.startsWith('?')
+// What done features leave open besides their checks, as one line: counts only, never the triage.
+function tallyText(t: any): string {
+  if (!t) return ''
+  const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '')
+  return [n(t.findings, 'finding', 'findings'), n(t.nits, 'nit', 'nits'), n(t.later, 'later', 'later')].filter(Boolean).join(' · ')
+}
+
 // An agent still at work: `waiting` is on background work of its own (the engine's AgentStatus).
 const ALIVE = ['pending', 'running', 'waiting']
 type Agent = { id: string; status: string; parentId?: string }
@@ -1317,6 +1324,8 @@ function richPane(els: any, view: any, nowMs: number) {
         )
       }
     }
+    const left = tallyText(view.tally)
+    if (left) body.push(more('l-tally', `${left} · /ristretto:status checks`), gap('g-tally'))
     if (view.blocked.length) {
       body.push(label('l-blk', `BLOCKED · ${view.blocked.length}`, 'error'))
       for (const b of view.blocked) body.push(point(`blk-${b.key}`, caption([b.tag, b.id]), b.reason))
@@ -1371,6 +1380,7 @@ function textPane(els: any, view: any) {
     for (const f of view.found) add(`· ${f}`, 'inactive')
   } else {
     for (const c of view.checks) add(`to test: ${caption([c.tag, c.id, c.label, c.text])}`, 'permission')
+    if (tallyText(view.tally)) add(`also open: ${tallyText(view.tally)}`, 'inactive')
     for (const b of view.blocked) add(`blocked: ${caption([b.tag, b.id, b.reason])}`, 'error')
     for (const r of view.next) add(`next: ${caption([r.tag, r.id, r.title])}`, 'inactive')
     for (const s of view.slow ?? []) add(s, 'inactive')

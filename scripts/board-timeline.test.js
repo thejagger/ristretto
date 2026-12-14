@@ -132,5 +132,14 @@ const { pathToFileURL } = require('url');
     assert.deepStrictEqual([base.view, base.done.length, base.checks.length], ['base', 0, 1]);
   }
 
+  // 2026-12-14: a later box leaves the to-test list; findings, nits and later are counted only.
+  {
+    const checks = { d: [{ done: false, text: 'Readout', how: '', later: 'no device' }, { done: false, text: 'Phone', how: '' }] };
+    const plans = { d: { findings: ['a (nit): x', 'b: real', 'c — later: owner', 'e — → d-fix'] } };
+    const st = t.storyOf([repo('api', [done('d')], { checks, plans })], { now: 0 });
+    assert.deepStrictEqual(st.checks.map((c) => c.text), ['Phone']);
+    assert.deepStrictEqual(st.tally, { findings: 1, nits: 1, later: 2 });
+  }
+
   console.log('board-timeline.test.js: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });

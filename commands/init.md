@@ -23,13 +23,13 @@ One block per point: gates and tests · running the app · looking at the app, o
 
 ## 3. Talk it through
 
-The owner picks, overrules, adds prose for `Notes`. Ask only where the answer changes what the setup says, always with your recommended answer. For each thing the repo produces, settle its look entry: which tool, whether it runs in the background, needs the screen or needs the owner there, and whether the owner keeps those checks. Ask what the repo produces when the scan cannot tell — a device or a generated file is easy to miss.
+The owner picks, overrules, adds prose for `Notes`. Ask only where the answer changes what the setup says, always with your recommended answer. For each thing the repo produces, settle its look entry: which tool, whether it runs in the background, needs the screen or needs the owner there, and whether the owner keeps those checks, and what must hold first that ristretto cannot do itself — its `needs:` and the owner's `else:` step. Hardware is an entry like any other. Ask what the repo produces when the scan cannot tell — a device or a generated file is easy to miss.
 
 The board shows init's points as it shows prep's. In every message in which a point moved — the one that asks, and the one after the answer — one line per point, named as in the overview: `open: <point> — <the question>`, then `decided: <point> → <the choice>` once it is, and `found: <one fact>` for what the scan found that a choice rests on.
 
 ## 4. Prove the path once
 
-Per look entry: start it the chosen way, wait until it answers, look with its tool run exactly as the line spells it, log in as the test user. An entry that needs the screen is proven only on the owner's yes. A `none yet` slot has nothing to prove. What failed — a missing command, a locked device, a file nothing can show — is said, and written into the file, never papered over.
+Per look entry: run its `needs:` and say whether it holds — a failing one is fine, its `else:` is then the step; start it the chosen way, wait until it answers, look with its tool run exactly as the line spells it, log in as the test user. An entry that needs the screen is proven only on the owner's yes. A `none yet` slot has nothing to prove. What failed — a missing command, a locked device, a file nothing can show — is said, and written into the file, never papered over.
 
 ## 5. Write `.ristretto/setup.md`
 

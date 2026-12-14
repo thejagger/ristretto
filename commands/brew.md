@@ -39,5 +39,6 @@ A block is solved or kept for the end; it never shows here. Ending your turn whi
 - each feature's report — built, how to test, decided for you (every download among them, never trimmed as minor), open — as its builder gave it, or from its plan where that message is gone, with after-build's `setup updated:`, `checked for you:`, `pushed:` and `ticket not updated:` lines, and `⏸ <ID> — <what it needs, from whom>` for each one left blocked, with its parked stash
 - the problems you met, one line each with how you solved it
 - questions for the product owner, and each setup change after-build left for the owner to answer
+- last, the triage, as `/ristretto:status checks` gives it
 
 Wherever you say findings or checks are open — in this report or in an answer while the brew runs — name each one in a line, or link the plan whose `## Open findings` holds them. A bare count sends the user searching. The owner asks to fix some: a builder pulls `<ID> unattended fix <n>,…`, with the owner's rulings as `decided:` lines; then walk its boxes again per after-build §1.

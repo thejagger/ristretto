@@ -221,5 +221,11 @@ const { pathToFileURL } = require('url');
   assert.deepStrictEqual(p.rulingOf('Styling -> one stylesheet'), { topic: 'Styling', ruling: 'one stylesheet' });
   assert.deepStrictEqual(p.rulingOf('no arrow here'), { topic: '', ruling: 'no arrow here' });
 
+  // 2026-12-14: the owner's marks. A later box is open but not waiting; a nit stays open, flagged.
+  const marked = p.parseChecks('- Acceptance:\n  - [ ] [human] Real readout — later: no device\n    how: lifepak · read one case\n  - [ ] [human] Phone serves\n');
+  assert.deepStrictEqual(marked.map((c) => c.later), ['no device', undefined]);
+  assert.deepStrictEqual(['a.ts:3 (nit): x', 'b (review nit, c.dart:9)', 'Not a correctness bug: y', 'd — later: owner', 'e — → v1-x', 'f: real'].map(p.findingState),
+    ['nit', 'nit', 'nit', 'later', 'moved', 'open']);
+
   console.log('board-plan.test.js: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });

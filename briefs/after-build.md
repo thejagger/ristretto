@@ -20,7 +20,7 @@ The setup is the owner's: a builder never edits it, it reports a `setup:` line i
 
 ## 1. Walk the boxes
 
-1. `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" list <ID>` from the session folder: the open boxes with their `how:` lines.
+1. `node "${CLAUDE_PLUGIN_ROOT}/scripts/confirm.js" list <ID>` from the session folder: the open boxes with their `how:` lines. Skip a box with `later` unless the owner named it.
 2. Each box looks at one thing the repo produces — a page, a window, a phone screen, a file. Take that thing's entry under `## Look at the app`; an older setup's single `tool:` line is the entry for what it reaches, `runs: in the background` where it says so, `with the owner` where it holds the owner's logins, `on the screen` otherwise.
    - No entry reaches it, or it says `walks it: you` → only the owner can: leave it for the owner.
    - `runs: on the screen` or `with the owner`, or `login: you` → only while the owner is in this session. The brewer leaves it for "run the checks", not for the owner to do by hand.
@@ -49,7 +49,7 @@ Only when the setup's `## Git` says `push` or `push + merge request`, and only a
 Git stays the source of every plan; the tracker gets a copy, one way, through whatever the setup's `## Tickets` names. Never read a plan back from the tracker.
 
 - **After prep writes a plan**, once the owner has agreed it, built now or not: post it to the feature's ticket as a comment. An idea with no ticket gets one — title from the roadmap row, body the plan — and the plan records it as a `- Ticket: <link>` line under `- Why:`. A re-prep posts a comment headed "plan updated", or rewrites the body of a ticket ristretto created.
-- **After a close:** the feature's report as a comment, from its plan — `## Report`, `taken:` decisions, the boxes ticked and still open, `## Open findings` — posted after the walk, so its open checks are true.
+- **After a close:** the feature's report as a comment, from its plan — `## Report`, `taken:` decisions, the boxes ticked and still open, `## Open findings`, the later items with their reasons — posted after the walk, so its open checks are true. A later check that fails once the ticket is closed: a comment, never a reopen.
 - **Done with nothing open:** what the setup's `when done:` says, `close` or `comment only`.
 - Never edit a ticket's own description unless ristretto created the ticket.
 - A post that fails never stops anything: one report line, `ticket not updated: <why>`.

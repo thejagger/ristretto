@@ -3,7 +3,7 @@
 // built; on its base, nothing. At a folder every row carries its repo's folder name. Pure: no $, no Node, no
 // clock (`now` is passed in).
 
-import { checkOf, rulingOf, siblingOf, waitingOn } from './board-plan.mjs';
+import { checkOf, findingState, rulingOf, siblingOf, waitingOn } from './board-plan.mjs';
 import { mergeRuns } from './board-runs.mjs';
 import { PREP, blockedWords, duration, plain } from './board-model.mjs';
 
@@ -77,18 +77,27 @@ export function storyOf(repos, opts = {}) {
   const work = runs.map((w) => workRow(w, shown, opts));
   const busy = (repo, id) => runs.some((w) => w.repo === repo && w.rec.id === id && w.state === 'running');
   const done = [], blocked = [], checks = [], taken = [], free = [], held = [], boxes = {};
+  // What else a done feature leaves open, counted from its plan: findings, nits, put aside.
+  const tally = { findings: 0, nits: 0, later: 0 };
   for (const repo of shown) {
     const ctx = ctxOf(repo, shown, opts);
     const tag = repo.folder;
     for (const r of repo.board.rows) {
       // A check as the board shows it: its label, the criterion, what a person has to do.
-      const open = (ctx.checks[r.id] ?? []).filter((c) => !c.done).map((c) => { const k = checkOf(c); return { label: plain(k.label), text: plain(k.text), steps: plain(k.steps) }; });
+      const open = (ctx.checks[r.id] ?? []).filter((c) => !c.done && !c.later).map((c) => { const k = checkOf(c); return { label: plain(k.label), text: plain(k.text), steps: plain(k.steps) }; });
       if (open.length) boxes[`${tag ?? ''}/${r.id}`] = open;
       if (busy(repo, r.id)) continue;
       const key = `${tag ?? ''}-${r.id}`;
       if (r.status === 'blocked') {
         blocked.push({ key: `blk-${key}`, tag, id: r.id, reason: blockedWords(r) });
       } else if (r.status === 'done') {
+        tally.later += (ctx.checks[r.id] ?? []).filter((c) => !c.done && c.later).length;
+        for (const f of ctx.plans[r.id]?.findings ?? []) {
+          const s = findingState(f);
+          if (s === 'open') tally.findings++;
+          else if (s === 'nit') tally.nits++;
+          else if (s === 'later') tally.later++;
+        }
         for (const c of open) checks.push({ tag, id: r.id, title: plain(r.title), ...c });
         if (view === 'branch' && offBase(repo) && (repo.branch.ids ?? []).includes(r.id)) {
           const run = ctx.runOf.get(r.id);
@@ -104,7 +113,7 @@ export function storyOf(repos, opts = {}) {
       }
     }
   }
-  return { view, work, done, blocked, checks, taken, free, held, boxes };
+  return { view, work, done, blocked, checks, taken, free, held, boxes, tally };
 }
 
 function message(repos) {
