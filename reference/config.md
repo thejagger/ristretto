@@ -76,7 +76,10 @@ ones already present when the feature started. Probe a candidate path with
 `testReport`, and a route's `report`, may be a list: one report per package, merged. Every
 named report is deleted before its gate runs, so a suite that never ran leaves no old green
 behind. A changed path runs every route that claims it; a path no route claims runs the full
-`test`. Only tests are scoped: `lint` and `typecheck` always run repo-wide. On several
+`test`. With one report per package, matched routes that overlap run each suite once: a route
+whose reports another matched route also writes is skipped, and routes that would still run a
+suite twice, or every suite, run the full `test` once instead. Only tests are scoped: `lint`
+and `typecheck` always run repo-wide. On several
 packages, a small runner in the repo's own language that runs each suite and writes its
 report beats a chain of `cd … &&`: it reads the same on every OS.
 

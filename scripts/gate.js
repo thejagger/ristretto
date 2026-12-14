@@ -375,7 +375,8 @@ function effectiveLockWait() {
   return Math.max(MIN_LOCK_WAIT, Math.min(lockWait, room));
 }
 
-// true if the lock is ours, false if we waited it out without getting it.
+// true if the lock is ours, false if we waited it out without getting it, 'own' if a stop hook
+// found it held by a run its own session started (see below).
 async function acquireLock(label) {
   waitSec = effectiveLockWait();
   const deadline = Date.now() + waitSec * 1000;
@@ -385,7 +386,9 @@ async function acquireLock(label) {
       fs.mkdirSync(path.dirname(lockPath), { recursive: true });
       // 'wx' fails if the file exists — the atomic create that makes this a lock at all.
       const fd = fs.openSync(lockPath, 'wx');
-      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, label, at: Date.now() }));
+      // `session` only on a run an agent started as a command (prove, verify, slow): that is the
+      // run an agent can wait on. A hook's own run has none.
+      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, label, at: Date.now(), session: MODE === 'full' ? '' : mySession() }));
       fs.closeSync(fd);
       holdsLock = true;
       return true;
@@ -407,6 +410,11 @@ async function acquireLock(label) {
         try { fs.unlinkSync(lockPath); } catch { /* someone else cleaned up first */ }
         continue; // the holder died, or its pid was recycled by something unrelated — steal it
       }
+      // The stop of the session whose own prove holds the lock: that agent ended its turn while
+      // its run went on (notarztverband, 2026-12-11). Waiting here cannot help it — the hook sat
+      // the whole 480 s, then sent it back with "the gates could not run". Answer at once; the
+      // stale checks above have already run, so a dead or ancient holder is still taken over.
+      if (MODE === 'full' && held.session && held.session === mySession()) return 'own';
       if (Date.now() >= deadline) return false;
       // Say once, immediately, that we are queued rather than working. Silence here is the most
       // expensive thing this script can do: whoever is waiting on us cannot tell a queue from a
@@ -839,6 +847,7 @@ function testGates(scoped) {
       // the frontend's report, and a route with none falls back to its exit code without
       // disturbing the route beside it.
       reports: reportList(entry.report),
+      files: entry.cmd.includes('{files}'), // mergeRoutes only; stripped before it returns
     });
   }
 
@@ -849,7 +858,52 @@ function testGates(scoped) {
     console.error('  Add a route for them, or an entry with "cmd": "" to say they need no tests.');
     return full;
   }
-  return list;
+  return mergeRoutes(list, full);
+}
+
+// Matched routes overlap on any monorepo whose routes run a package plus its dependents: every
+// touched package's route runs the app they all feed, so a four-package feature ran that app's
+// suite four times in one pass (notarztverband, 2026-12-11: up to 5×, a prove at 350–460 s of a
+// 600 s watchdog).
+//   1. the same command twice runs once
+//   2. a route whose suites a fixed-command route also runs is covered by it
+//   3. if what is left still runs a suite twice, or as many suites as the full gate has, the full
+//      `test` runs once instead: every suite once, nothing left out
+// A suite is known only by its report, and only where the full `testReport` lists one per suite
+// (two or more). One shared report says nothing about what a route runs: two routes writing
+// junit.xml may test different packages, and dropping one would be a green that skipped tests.
+// A route that substitutes {files} runs part of a suite, never all of it, so it covers nothing
+// and is never counted; it is only ever dropped as an exact repeat.
+function mergeRoutes(list, full) {
+  const suites = new Set(full.length ? full[0].reports : []);
+  const whole = (g) => !g.files && suites.size > 1;
+  const kept = [];
+  const dropped = [];
+  const covered = (g) => g.reports.length && g.reports.every((p) => suites.has(p))
+    && kept.some((k) => whole(k) && g.reports.every((p) => k.reports.includes(p)));
+  // Widest first, so a covering route is always kept before the routes it covers.
+  const byWidth = [...list].sort((a, b) => whole(b) - whole(a) || b.reports.length - a.reports.length);
+  for (const g of byWidth) {
+    const same = kept.find((k) => k.cmd === g.cmd);
+    if (same) same.reports = [...new Set([...same.reports, ...g.reports])];
+    if (same || covered(g)) dropped.push(g);
+    else kept.push(g);
+  }
+  const runs = new Map();
+  for (const g of kept.filter(whole)) {
+    for (const p of g.reports) if (suites.has(p)) runs.set(p, (runs.get(p) || 0) + 1);
+  }
+  const total = [...runs.values()].reduce((a, b) => a + b, 0);
+  const twice = [...runs].filter(([, n]) => n > 1).map(([p, n]) => `${path.basename(p)} ${n}×`);
+  if (twice.length || (suites.size > 1 && total >= suites.size)) {
+    const why = twice.length ? `would run ${twice.join(', ')}` : `would run all ${suites.size} suites the full gate runs`;
+    console.error(`ristretto: the matched "testChanged" routes ${why} — running the FULL test gate once instead.`);
+    return full;
+  }
+  if (dropped.length) {
+    console.error(`ristretto: skipping ${dropped.map((g) => g.label).join(', ')} — another matched route already runs ${dropped.length > 1 ? 'them' : 'it'}.`);
+  }
+  return list.filter((g) => kept.includes(g)).map(({ files, ...g }) => g);
 }
 
 // The gates for one pass, in order. Lint and typecheck are always repo-wide: they're cheap
@@ -1298,10 +1352,12 @@ function auditConfig() {
 //
 // Returns `ok: true` on a clean pass (the fingerprint has been written, or was already there —
 // see `alreadyProven`), `false` on a real failure or a stopped stall (see `stalled`), or `null`
-// when the lock itself was never obtained — nothing ran at all. `failures` is the text a caller
+// when the lock itself was never obtained — nothing ran at all (`own`: the holder is a run this
+// session started, so a stop did not wait for it). `failures` is the text a caller
 // prints; `results` is the per-gate ✓/✗ summary `verify` shows.
 async function runGates({ scoped, stopOnStall, mayCreateBaseline, skipIfProven, label }) {
-  if (!(await acquireLock(label))) return { ok: null, stalled: false, results: [], failures: '' };
+  const got = await acquireLock(label);
+  if (got !== true) return { ok: null, own: got === 'own', stalled: false, results: [], failures: '' };
 
   if (skipIfProven) {
     const fp = treeFingerprint();
@@ -1745,6 +1801,11 @@ async function main() {
       if (bumpRetries() > MAX_RETRIES) {
         console.error(`ristretto: could not get the gate lock after ${MAX_RETRIES} attempts — ${held} appears wedged. Surfacing instead of looping; the work is UNVERIFIED.`);
         process.exit(0);
+      }
+      if (r.own) {
+        console.error(`ristretto: your own ${held} is still running — wait on it in one foreground call, then stop again.`);
+        console.error('  This stop did not wait for it and is UNVERIFIED, not red. Do not start a second suite beside it.');
+        process.exit(2);
       }
       console.error(`ristretto: the gates could not run — ${held} still holds the gate lock after ${waitSec}s.`);
       console.error('  Nothing is wrong with your work: two suites at once invent failures that belong to neither run,');

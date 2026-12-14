@@ -1925,4 +1925,127 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   assert.ok(!r.stderr.includes('backslashes'), 'forward slashes and an escaped quote pass — got ' + r.stderr.slice(0, 400));
 }
 
+// 165. Matched routes that overlap run each suite once (notarztverband, 2026-12-11: each package's
+//      route ran that package plus its dependents, so the laptop suite ran up to 5× in one prove).
+//      A suite is known by its report, and only where the full `testReport` lists one per suite.
+{
+  const R = (name) => `node -e "require('fs').appendFileSync('args', '${name};')"`;
+  const rep = (...names) => names.map((n) => `.ristretto/test-${n}.json`);
+  const cfg = (routes, testReport = rep('a', 'b', 'c', 'app')) => JSON.stringify({ gates: { test: FULL, testReport, testChanged: routes } });
+  const overlapping = cfg([
+    { name: 'a', match: ['a/**'], cmd: R('a'), report: rep('a', 'app') },
+    { name: 'b', match: ['b/**'], cmd: R('b'), report: rep('b', 'app') },
+    { name: 'app', match: ['app/**'], cmd: R('app'), report: rep('app') },
+    { name: 'c', match: ['c/**'], cmd: R('c'), report: rep('c') },
+  ]);
+  const touch = (d, ...files) => files.forEach((f) => {
+    fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true });
+    fs.writeFileSync(path.join(d, f), 'x');
+  });
+
+  // 165a. A route whose suites another matched route already runs is skipped, and says so.
+  let d = gitTmpRepo(overlapping);
+  arm(d);
+  touch(d, 'a/x.txt', 'app/y.txt');
+  let r = gate(d, 'full');
+  assert.strictEqual(r.status, 0, 'a merged routed run still exits 0 when green — got ' + r.stderr.slice(0, 300));
+  assert.strictEqual(ran(d), 'a;', 'the app route is covered by route a and must not run again — ran ' + ran(d));
+  assert.strictEqual(trace(d), '', 'no repeat is left, so the full suite must not run');
+  assert.ok(r.stderr.includes("skipping test (changed: app)"), 'the skipped route must be named — got ' + r.stderr.slice(0, 300));
+
+  // 165b. What is left still runs a suite twice → the full `test` once, with one line saying why.
+  d = gitTmpRepo(overlapping);
+  arm(d);
+  touch(d, 'a/x.txt', 'b/y.txt');
+  r = gate(d, 'full');
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(trace(d), 'f', 'two routes sharing the app suite must become one full run');
+  assert.strictEqual(ran(d), '', 'no route may run beside the full suite');
+  assert.ok(r.stderr.includes('test-app.json 2×') && r.stderr.includes('FULL test gate once'),
+    'the switch to the full suite must say why — got ' + r.stderr.slice(0, 300));
+
+  // 165c. Distinct routes that together run every suite the full gate runs → the full `test` once.
+  d = gitTmpRepo(cfg([
+    { name: 'a', match: ['a/**'], cmd: R('a'), report: rep('a') },
+    { name: 'b', match: ['b/**'], cmd: R('b'), report: rep('b') },
+  ], rep('a', 'b')));
+  arm(d);
+  touch(d, 'a/x.txt', 'b/y.txt');
+  r = gate(d, 'full');
+  assert.strictEqual(trace(d), 'f', 'routes covering every suite must become one full run');
+  assert.ok(r.stderr.includes('all 2 suites'), 'and say so — got ' + r.stderr.slice(0, 300));
+
+  // 165d. One report shared by every route says nothing about what each runs (two packages, one
+  //       junit.xml): nothing is skipped or merged, both routes run as before.
+  d = gitTmpRepo(cfg([
+    { name: 'a', match: ['a/**'], cmd: R('a'), report: '.ristretto/junit.xml' },
+    { name: 'b', match: ['b/**'], cmd: R('b'), report: '.ristretto/junit.xml' },
+  ], '.ristretto/junit.xml'));
+  arm(d);
+  touch(d, 'a/x.txt', 'b/y.txt');
+  r = gate(d, 'full');
+  assert.strictEqual(trace(d), '', 'a shared single report must never trigger the full suite');
+  assert.strictEqual(ran(d).split(';').filter(Boolean).sort().join(','), 'a,b', 'both routes must run — ran ' + ran(d));
+
+  // 165e. The same command matched twice runs once, reports or not.
+  d = gitTmpRepo(cfg([
+    { name: 'a', match: ['a/**'], cmd: R('ab') },
+    { name: 'b', match: ['b/**'], cmd: R('ab') },
+  ]));
+  arm(d);
+  touch(d, 'a/x.txt', 'b/y.txt');
+  r = gate(d, 'full');
+  assert.strictEqual(ran(d), 'ab;', 'one command matched by two routes must run once — ran ' + ran(d));
+  assert.strictEqual(trace(d), '');
+}
+
+// 166. A stop whose own session's prove holds the lock answers at once instead of waiting out the
+//      lock budget (notarztverband, 2026-12-11: the hook sat 480 s on the builder's own prove, then
+//      sent it back with "the gates could not run").
+{
+  const lockOf = (d) => path.join(d, '.ristretto', 'gate-lock');
+  const hold = (d, held) => fs.writeFileSync(lockOf(d), JSON.stringify({ pid: process.pid, at: Date.now(), ...held }));
+  let d = tmpRepo(JSON.stringify({ gates: { test: COUNT }, lockWait: 30 }));
+  arm(d);
+  hold(d, { label: 'prove', session: 'sess-own' });
+  let t0 = Date.now();
+  let r = gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  assert.ok(Date.now() - t0 < 15000, `the stop must not wait out the lock budget on its own prove (took ${Date.now() - t0}ms)`);
+  assert.strictEqual(r.status, 2, 'the agent is sent back to wait on its prove, not let through');
+  assert.ok(r.stderr.includes('your own prove'), 'it must say the holder is its own prove — got ' + r.stderr.slice(0, 300));
+  assert.strictEqual(runs(d), 0, 'no gate may run beside it');
+
+  // 166a. Bounded like every block: the retry budget still surfaces it, so it can never loop.
+  gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  r = gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  assert.strictEqual(r.status, 0, 'the own-prove block must surface after the retry budget, not loop');
+
+  // 166b. Another session's prove is still waited on, as before.
+  d = tmpRepo(JSON.stringify({ gates: { test: COUNT }, lockWait: 1 }));
+  arm(d);
+  hold(d, { label: 'prove', session: 'sess-other' });
+  r = gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  assert.ok(r.stderr.includes('waiting for the gate lock') && !r.stderr.includes('your own'), 'a foreign holder is waited on — got ' + r.stderr.slice(0, 300));
+
+  // 166c. A dead holder is taken over even when it was this session's.
+  d = tmpRepo(JSON.stringify({ gates: { test: COUNT }, lockWait: 30 }));
+  arm(d);
+  hold(d, { label: 'prove', session: 'sess-own', pid: 0x7ffffffe });
+  r = gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  assert.strictEqual(r.status, 0, 'a dead own prove must not block — got ' + r.stderr.slice(0, 300));
+  assert.strictEqual(runs(d), 1, 'its lock is taken over and the gates run');
+
+  // 166d. prove records its session in the lock; a hook's own run records none, so one stop
+  //       never takes another stop's run for an agent's prove.
+  const COPY = `node -e "require('fs').copyFileSync('.ristretto/gate-lock', 'lockcopy')"`;
+  d = tmpRepo(JSON.stringify({ gates: { test: COPY } }));
+  r = gate(d, 'prove', '{}', { CLAUDE_CODE_SESSION_ID: 'sess-own' });
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(d, 'lockcopy'), 'utf8')).session, 'sess-own', 'prove must record its session');
+  arm(d);
+  fs.writeFileSync(path.join(d, 'x.txt'), 'changed');
+  gate(d, 'full', JSON.stringify({ session_id: 'sess-own' }), {}, 'subagent');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(d, 'lockcopy'), 'utf8')).session, '', 'a hook run must record no session');
+}
+
 console.log('gate.test.js: all checks passed');
