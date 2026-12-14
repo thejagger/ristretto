@@ -107,6 +107,50 @@ test('crlfSurvives', () => {
   for (const t of [p, r]) assert.ok(t.includes('\r\n') && !/[^\r]\n/.test(t), 'no bare \\n');
 });
 
+// The walk found real bugs on a done feature, and the fix ran outside ristretto: nothing moved the
+// fixed findings to Evidence (notarztverband, 2026-12-14). A fix close keeps the plan's record.
+const done = plan.replace('## Approach', [
+  '## Evidence', '- 1: test/a.test.js', '- gates: old', '- review: /code-review high · fixed: 0 · open: 2', '',
+  '## Open findings', '- src/a.js:3 loads rows twice', '- the list keeps its place — not as expected in T, 2026-12-14: jumps to top',
+  '  seen twice', '- src/b.js:9 unused import', '', '## Approach'].join('\n'));
+
+test('fixMovesFindingsToEvidence', () => {
+  const out = c.closePlan(done, input({
+    fixed: [{ finding: 2, proof: 'list keeps scrollY, red→green' }],
+    evidence: ['gates: lint, test', 'review: /code-review high · fixed: 0 · open: 0'],
+    findings: ['src/c.js:1 new nit'],
+    decisions: [{ question: 'which state?', ruling: 'the current one' }],
+  }));
+  assert.ok(out.includes('## Evidence\n- 1: test/a.test.js\n- gates: lint, test\n- review: /code-review high · fixed: 0 · open: 0\n'
+    + '- fixed: the list keeps its place — not as expected in T, 2026-12-14: jumps to top — list keeps scrollY, red→green\n\n'), out);
+  assert.ok(out.includes('## Open findings\n- src/a.js:3 loads rows twice\n- src/b.js:9 unused import\n- src/c.js:1 new nit\n\n'), out);
+  assert.ok(!out.includes('seen twice') && !out.includes('gates: old'), out);
+  assert.ok(out.includes('  - taken: which state? → the current one'), out);
+});
+
+test('fixOfTheLastFindingDropsTheSection', () => {
+  const one = c.closePlan(done, input({ fixed: [{ finding: 1, proof: 'a' }, { finding: 3, proof: 'b' }, { finding: 2, proof: 'c' }], evidence: [] }));
+  assert.ok(!one.includes('## Open findings') && one.includes('## Approach'), one);
+  assert.strictEqual(one.split('- fixed: ').length, 4, one);
+});
+
+test('fixRefusesAFindingItDoesNotHave', () => {
+  for (const fixed of [[{ finding: 4, proof: 'x' }], [{ finding: 1, proof: 'x' }, { finding: 1, proof: 'y' }], [{ finding: '1', proof: 'x' }]]) {
+    assert.throws(() => c.closePlan(done, input({ fixed })), /nothing written/);
+  }
+});
+
+test('cliFixKeepsThePlanOnARefusal', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  const file = path.join(root, 'docs', 'ristretto', 'plans', 'x.md');
+  fs.writeFileSync(file, done);
+  const r = cli(root, ['x'], JSON.stringify(input({ fixed: [{ finding: 9, proof: 'x' }] })));
+  assert.strictEqual(r.status, 2);
+  assert.ok(r.stderr.includes('finding 9'), r.stderr);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), done, 'nothing written');
+});
+
 function repo(dir, ids) {
   fs.mkdirSync(path.join(dir, 'docs', 'ristretto', 'plans'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'docs', 'ristretto', 'roadmap.md'),

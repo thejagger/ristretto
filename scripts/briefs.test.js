@@ -220,7 +220,10 @@ const pull = read('commands/pull.md');
 // branch is named as the repo names its own, prep's plan commit folds into the feature's, and the
 // close input is written with the Write tool. The MR offer went.
 // 2026-12-11: review waits for a green verify — a builder started it 4 s after verify (+7).
-assert.ok(words(pull) < 2020, `pull.md is ${words(pull)} words — was 8961`);
+// 2026-12-14 (cap 2125): the fix lane — a done feature's open findings go to the fixer, verify, review
+// and a `fixed` close, then the walk again. The owner said "fix the bugs" after a walk and the whole
+// fix ran outside ristretto (notarztverband). +100, the lane reuses steps 3-14.
+assert.ok(words(pull) < 2125, `pull.md is ${words(pull)} words — was 8961`);
 assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, not restate it');
 assert.ok(/gate\.js" arm/.test(pull) && /gate\.js" disarm/.test(pull), 'pull must arm and disarm through gate.js');
 assert.ok(/gate\.js" state/.test(pull) && /gate\.js" verify/.test(pull), 'pull must run the state pre-flight and verify');
@@ -253,7 +256,12 @@ assert.ok(!/git restore/.test(pull), 'pull never restores work away');
 // pullTakesBrewerRulings — the brewer's decided: lines reach close.js with the build's own.
 assert.ok(/decided:[^\n]*(arguments|brewer)/i.test(pull) && /decisions/.test(pull), 'the brewer\'s decided: lines go to close.js');
 // A done feature is never re-built: pull names its commit and what its plan still leaves open.
-assert.ok(/\*\*`done`\*\* → stop[^\n]*\[ \] \[human\][^\n]*Do not re-implement/.test(pull), 'pull on a done row lists its open boxes and stops');
+assert.ok(/\*\*`done`\*\* →[^\n]*\[ \] \[human\][^\n]*Never re-implement[^\n]*fix lane[^\n]*none → stop/.test(pull), 'pull on a done row lists its open boxes and stops, unless findings are to be fixed');
+// The fix lane (2026-12-14): a done feature's findings go through the fixer, verify, review and the
+// close, which moves each fixed one to Evidence; the walk then looks again at the failed box.
+assert.ok(/\*\*The fix lane:\*\*[^\n]*fixer[^\n]*11 with `fixed`[^\n]*13[^\n]*`decided:`/.test(pull) && /`fixed` — fix lane: `\{finding: <n>, proof\}`/.test(pull),
+  'the fix lane reuses the fixer and closes with `fixed`');
+assert.ok(/the user in this chat, as `\{question, ruling\}`/.test(pull), "the user's rulings in chat reach the close as decisions");
 // A decision a build took is information in force, never a box or a question: the user only ever
 // overrules one in chat. Twelve boxes for one feature — renames, test harnesses — is how this began.
 assert.ok(/- taken: \$\{d\.question\} → \$\{d\.ruling\}/.test(read('scripts/close.js')), 'close.js writes a taken: line, not a box');
