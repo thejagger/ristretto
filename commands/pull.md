@@ -123,7 +123,7 @@ Then step 9's `verify` again. No second review: each fix's red-then-green test i
 
 1. Correct `Provides:` in the plan to what was built — the next planner reads it as fact.
 2. Write the close input to `.ristretto/close-<FEATURE-ID>.json` with the Write tool, never a shell heredoc:
-   - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; several lines may cite one test; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
+   - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
    - `decisions` — every `decided: <question> → <ruling>` from the planner, the implementer, the brewer's arguments and the user in this chat, as `{question, ruling}`
    - `findings` — a measure that came back empty or the same for every case, first; then what review left open, and anything else unfinished
    - `report` — the `built:`, `test:` and `setup:` lines of **When done**

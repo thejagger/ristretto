@@ -194,7 +194,7 @@ const cfg = read('reference/config.md');
 // 2026-12-11: which shell runs a gate, and a report path after a `cd`: init read gate.js for both (+30).
 // 2026-12-11, later: the multi-package contract — report lists, routing, stale reports, repo-wide
 // lint — a planner and a builder read gate.js six times for it in one notarztverband build (+95).
-assert.ok(words(cfg) < 950, `reference/config.md is ${words(cfg)} words — pull.md carried ~2500`);
+assert.ok(words(cfg) < 975, /* 2026-12-14: +1 sentence, overlapping routes run each suite once */ `reference/config.md is ${words(cfg)} words — pull.md carried ~2500`);
 assert.ok(/gate\.js" verify|gate\.js verify/.test(cfg), 'it must point at verify for everything detectable');
 for (const gone of ['--no-progress', 'formatPaths must', 'route them instead']) {
   assert.ok(!cfg.includes(gone), `"${gone}" is detected by gate.js now — it must not be text`);
@@ -223,7 +223,7 @@ const pull = read('commands/pull.md');
 // 2026-12-14 (cap 2125): the fix lane — a done feature's open findings go to the fixer, verify, review
 // and a `fixed` close, then the walk again. The owner said "fix the bugs" after a walk and the whole
 // fix ran outside ristretto (notarztverband). +100, the lane reuses steps 3-14.
-assert.ok(words(pull) < 2125, `pull.md is ${words(pull)} words — was 8961`);
+assert.ok(words(pull) < 2140, /* 2026-12-14: the fix lane and the kept report, merged */ `pull.md is ${words(pull)} words — was 8961`);
 assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, not restate it');
 assert.ok(/gate\.js" arm/.test(pull) && /gate\.js" disarm/.test(pull), 'pull must arm and disarm through gate.js');
 assert.ok(/gate\.js" state/.test(pull) && /gate\.js" verify/.test(pull), 'pull must run the state pre-flight and verify');
