@@ -539,6 +539,7 @@ assert.ok(/announce the next step instead of taking it/.test(brew) && /offer to 
   assert.ok(read('commands/brew.md').includes('`## Report`'), 'the brewer reads a lost report from the plan');
   // 2026-12-14: an unattended builder downloaded fonts into the repo, and no decision named it.
   assert.ok(/downloaded into the repo[^\n]*licence/.test(read('briefs/implementer.md')), 'a download is a decision, with its source and licence');
+  assert.ok(/every download among them/.test(read('commands/brew.md')), "the brewer's final report lists every download");
 }
 
 // 37. Behaviour tests and a fast suite by construction (2026-11-21, design
