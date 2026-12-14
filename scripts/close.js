@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // The mechanical part of closing a feature: Evidence, taken decisions, open findings, the
-// roadmap row, the build plan's removal. The model writes what goes in (the proof of each
+// report, the roadmap row, the build plan's removal. The model writes what goes in (the proof of each
 // criterion, a corrected Provides:) and makes the one commit; this only places it.
 //
 //   node close.js <ID> [--repo <dir>] --input <file>     (or the input on stdin)
 //   the input file is transient: it is removed once its content is placed
-//   input: {"evidence": [..], "decisions": [{"question", "ruling"}], "findings": [..], "escalated": null | "<trigger>"}
+//   input: {"evidence": [..], "decisions": [{"question", "ruling"}], "findings": [..], "report": [..], "escalated": null | "<trigger>"}
+//   report: the built:, test: and setup: lines; in the plan they outlive the session the report went to
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -58,6 +59,7 @@ function closePlan(text, input) {
   if (input.escalated) evidence.push(`tier: normal · escalated from easy: ${input.escalated}`);
   setSection(lines, 'Evidence', evidence);
   setSection(lines, 'Open findings', input.findings || []);
+  setSection(lines, 'Report', input.report || []);
   return lines.join(eolOf(text));
 }
 
@@ -98,7 +100,7 @@ function readInput(file) {
   text = text.replace(/^﻿/, '');
   try { return JSON.parse(text); } catch (e) {
     try { return JSON.parse(keepStrayBackslashes(text)); } catch { /* the first error names the real fault */ }
-    fail(2, `input is not valid JSON (${e.message}) - it is {evidence, decisions, findings, escalated}`);
+    fail(2, `input is not valid JSON (${e.message}) - it is {evidence, decisions, findings, report, escalated}`);
   }
 }
 

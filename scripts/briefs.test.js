@@ -512,6 +512,13 @@ assert.ok(/announce the next step instead of taking it/.test(brew) && /offer to 
   assert.ok(read('commands/init.md').includes('`none yet`'), 'init writes `none yet` slots on a bare project');
   assert.ok(read('commands/prep.md').includes('`none yet`') && read('commands/status.md').includes('`none yet`'), 'prep and status name a `none yet` slot');
   assert.ok(read('commands/brew.md').includes('setup updated:'), "the brewer's final report carries after-build's `setup updated:` lines");
+  // 2026-12-14: a builder's report reached only the session that sent it. A stopped brew lost a
+  // `setup:` line, a ticket comment and the open items; the close now keeps them in the plan.
+  assert.ok(/`report` — the `built:`, `test:` and `setup:` lines/.test(pull), "pull's close keeps the report in the plan");
+  assert.ok((ab.match(/`## Report`/g) || []).length >= 2, 'after-build takes setup lines and the ticket post from the plan');
+  assert.ok(read('commands/brew.md').includes('`## Report`'), 'the brewer reads a lost report from the plan');
+  // 2026-12-14: an unattended builder downloaded fonts into the repo, and no decision named it.
+  assert.ok(/downloaded into the repo[^\n]*licence/.test(read('briefs/implementer.md')), 'a download is a decision, with its source and licence');
 }
 
 // 37. Behaviour tests and a fast suite by construction (2026-11-21, design

@@ -84,7 +84,7 @@ Skipped for shot and for an unattended `easy` row. Dispatch a **planner** subage
 
 ## 8. Implement
 
-Read `${CLAUDE_PLUGIN_ROOT}/briefs/implementer.md` and follow it yourself. The brewer's `decided:` lines bind you as they bind the planner, and a `contract:` is read from its snapshot, never a working tree.
+Read `${CLAUDE_PLUGIN_ROOT}/briefs/implementer.md` and follow it yourself. The brewer's `decided:` lines bind you as they bind the planner.
 
 - `blocked: <reason>` → step 12.
 - `escalate: <trigger>` (easy path only) → attended (shot): stop, disarm, and offer `/ristretto:pull <FEATURE-ID>`; never touch the `Tier` cell. Unattended: go to step 7, then implement again; the trigger goes to the close as `escalated`.
@@ -122,9 +122,10 @@ Then step 9's `verify` again. No second review: each fix's red-then-green test i
 2. Write the close input to `.ristretto/close-<FEATURE-ID>.json` with the Write tool, never a shell heredoc:
    - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; several lines may cite one test; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
    - `decisions` — every `decided: <question> → <ruling>` from the planner, the implementer and the brewer's arguments, as `{question, ruling}`
-   - `findings` — a measure that came back empty or the same for every case, first; then what review left open
+   - `findings` — a measure that came back empty or the same for every case, first; then what review left open, and anything else unfinished
+   - `report` — the `built:`, `test:` and `setup:` lines of **When done**
    - `escalated` — the trigger, or null
-3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/close.js" <FEATURE-ID> --input .ristretto/close-<FEATURE-ID>.json`. It writes Evidence, taken decisions, open findings and the roadmap row, and removes the build plan and that file.
+3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/close.js" <FEATURE-ID> --input .ristretto/close-<FEATURE-ID>.json`. It places all of this in the plan, sets the roadmap row, and removes the build plan and that file.
 4. Commit, per `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s Commits: code, plan and roadmap row in one `feat(<FEATURE-ID>): …`. If the tip is this feature's own `docs(<FEATURE-ID>): …` commit and `git branch -r --contains HEAD` prints nothing, commit with `--amend`: one commit per feature. `nocommit` → skip and say it is left uncommitted.
 
 ## 12. Blocked

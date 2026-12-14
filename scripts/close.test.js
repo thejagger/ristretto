@@ -77,6 +77,17 @@ test('findingsSection', () => {
   assert.ok(!again.includes('## Open findings'), 'a re-close with no findings clears the old section');
 });
 
+// A builder's report reached only the session that sent it: a brew stopped, and the next one lost
+// a `setup:` line, a ticket comment and the open items (notarztverband, 2026-12-11).
+test('reportOutlivesTheSession', () => {
+  const report = ['built: the list sorts by date', 'test: open /list, the newest is first', 'setup: start: npm run dev'];
+  const out = c.closePlan(plan, input({ report }));
+  assert.ok(out.includes('## Report\n- built: the list sorts by date\n- test: open /list, the newest is first\n- setup: start: npm run dev\n'), out);
+  const again = c.closePlan(out, input({ report: ['built: x'] }));
+  assert.strictEqual(again.split('## Report').length, 2, 'a re-close replaces the report');
+  assert.ok(!c.closePlan(plan, input()).includes('## Report'), 'no report, no section');
+});
+
 test('escalationFlipsTier', () => {
   const out = c.closePlan(plan, input({ escalated: 'needs a migration' }));
   assert.ok(out.includes('- tier: normal · escalated from easy: needs a migration'), out);
