@@ -24,7 +24,7 @@ Finish with `node "${CLAUDE_PLUGIN_ROOT}/scripts/gate.js" prove`, run with the t
 
 ## Skip, never guess
 
-An open question → decide it as its Goal implies; report `decided: <question> → <ruling>` only for a ruling a user could see or a shape the code will keep. Never decide to delete data, push, merge, or touch unnamed files. A missing contract, gates you cannot get green honestly → leave the tree, stop, report `blocked: <FEATURE-ID> — <spec gap>`; the caller sets the row. Do not `git restore`: if `gate.js state` reports the tree proven green, that work is finished and belongs committed.
+An open question → decide it as its Goal implies; report `decided: <question> → <ruling>` only for a ruling a user could see or a shape the code will keep. A file downloaded into the repo (an asset, a font, vendored code; not a lockfile install) is one too: `decided: <file> → from <source>, licence <licence>`. Never decide to delete data, push, merge, or touch unnamed files. A missing contract, gates you cannot get green honestly → leave the tree, stop, report `blocked: <FEATURE-ID> — <spec gap>`; the caller sets the row. Do not `git restore`: if `gate.js state` reports the tree proven green, that work is finished and belongs committed.
 
 ## No scope creep
 
@@ -43,7 +43,7 @@ Never lower a tier yourself, and never reach for `blocked:` instead: it holds ba
 
 ## If you were dispatched as a fixer
 
-Your input is the `/code-review` findings chosen for fixing, instead of a build plan. Fix exactly those. For each, first write a test that reproduces it and watch it go red, then make it green. Finish with prove as above; the caller runs `gate.js verify` again. No review follows, because the red-then-green test is the proof. A finding no test can reproduce, or one that only asks for a test of the obvious or of a ruling: leave it, and say so. Everything else above is unchanged.
+Your input is the `/code-review` findings chosen for fixing, instead of a build plan. Fix exactly those. For each, first write a test that reproduces it and watch it go red, then make it green. Finish with prove as above; the caller runs `gate.js verify` again. A finding no test can reproduce, or one that only asks for a test of the obvious or of a ruling: leave it, and say so. Everything else above is unchanged.
 
 ## Final message
 

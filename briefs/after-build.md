@@ -10,7 +10,7 @@ Read `.ristretto/setup.md` (session start printed it). A section it lacks means 
 
 ## 0. Refresh the setup
 
-The setup is the owner's: a builder never edits it, it reports a `setup:` line instead — a start command, a test user, a tool that drives the app, added by its build. Take those lines from the reports of the features closed here: your own, your builder's, or every builder's in this repo. Then read `.ristretto/setup.md` again, as it is on disk now — the owner or an earlier refresh may have written to it since — and drop every line it already holds: that is neither an edit nor an ask. For each line left, work out the edit to `.ristretto/setup.md` in the shape `${CLAUDE_PLUGIN_ROOT}/reference/setup.md` gives, never with a password:
+The setup is the owner's: a builder never edits it, it reports a `setup:` line instead — a start command, a test user, a tool that drives the app, added by its build. Take them from the `## Report` the close wrote into each closed feature's plan: your own, your builder's, or, for the brewer, every feature closed on the brew branch, in an earlier session too. Then read `.ristretto/setup.md` again, as it is on disk now — the owner or an earlier refresh may have written to it since — and drop every line it already holds: that is neither an edit nor an ask. For each line left, work out the edit to `.ristretto/setup.md` in the shape `${CLAUDE_PLUGIN_ROOT}/reference/setup.md` gives, never with a password:
 
 - **It fills a `none yet` slot** in a section the setup has → make the edit, add ` · updated <YYYY-MM-DD> after <ID>` to the header comment, and report `setup updated: <slot> → <value>`.
 - **It adds a fact no slot holds** — a path, a port, a workaround — and changes nothing the owner chose → add it under `## Notes` (create it), as above; a new thing to look at gets its own entry under `## Look at the app`.
@@ -49,7 +49,7 @@ Only when the setup's `## Git` says `push` or `push + merge request`, and only a
 Git stays the source of every plan; the tracker gets a copy, one way, through whatever the setup's `## Tickets` names. Never read a plan back from the tracker.
 
 - **After prep writes a plan**, once the owner has agreed it, built now or not: post it to the feature's ticket as a comment. An idea with no ticket gets one — title from the roadmap row, body the plan — and the plan records it as a `- Ticket: <link>` line under `- Why:`. A re-prep posts a comment headed "plan updated", or rewrites the body of a ticket ristretto created.
-- **After a close:** the feature's report as a comment — built, how to test, decided for you, checked for you, open checks — posted after the walk, so its open checks are true.
+- **After a close:** the feature's report as a comment, from its plan — `## Report`, `taken:` decisions, the boxes ticked and still open, `## Open findings` — posted after the walk, so its open checks are true.
 - **Done with nothing open:** what the setup's `when done:` says, `close` or `comment only`.
 - Never edit a ticket's own description unless ristretto created the ticket.
 - A post that fails never stops anything: one report line, `ticket not updated: <why>`.

@@ -95,7 +95,7 @@ The fast suite stays fast by construction: while a build is armed, a *new* test 
 
 Optional, per project and per machine. `/ristretto:init` scans the repo, this session's tools and this machine's signed-in clients, shows a scored overview — including tools that aren't installed yet, and including repos where ristretto already runs fine — and, once you've talked it through and it has proven the path once (start the app, open it, log in as the test user), writes `.ristretto/setup.md`: how to look at the app, how to log in, whether to push, which tracker gets a copy. It is gitignored, it binds every role, and you can edit it by hand. No setup file, or a section missing from it, means exactly the defaults described here: repo-only reach, never push, tickets read only. Init installs nothing and never touches `CLAUDE.md`; it offers an allow-list for `.claude/settings.local.json`, recommends leaving it out (auto mode runs those commands anyway), and writes it only on a yes. Like prep, it pins its points to the board as they settle.
 
-**The setup keeps up with the repo.** A project started bare has nothing to start or look at yet, so init writes `none yet` in those slots instead of leaving them out. A build that adds one — a start command, a test user, a tool that drives the app — never edits the setup itself; its report carries a `setup:` line, and your session fills the `none yet` slot before it walks the boxes (`setup updated: …`), so the walk can already use it. A change to something you chose is asked, never applied. Prep and status name a `none yet` slot in one line.
+**The setup keeps up with the repo.** A project started bare has nothing to start or look at yet, so init writes `none yet` in those slots instead of leaving them out. A build that adds one — a start command, a test user, a tool that drives the app — never edits the setup itself; its report carries a `setup:` line, which the close keeps in the plan's `## Report`, and your session fills the `none yet` slot before it walks the boxes (`setup updated: …`), so the walk can already use it. A change to something you chose is asked, never applied. Prep and status name a `none yet` slot in one line.
 
 ## Manual checks: criteria no agent can prove
 
@@ -165,7 +165,7 @@ docs/ristretto/
   roadmap.md            # order and status of every feature, nothing else
   plans/
     BREW-224.md         # every fact about a feature: goal, why, acceptance (its boxes too),
-                        #   decisions, and once built ## Evidence — the file never moves
+                        #   decisions, and once built ## Evidence and ## Report — the file never moves
 ```
 
 ## Install
