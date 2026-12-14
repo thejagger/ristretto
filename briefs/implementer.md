@@ -4,7 +4,7 @@ Read `briefs/common.md` first — it binds you before anything below does.
 
 ## Find your build plan
 
-Look for `.ristretto/build/<FEATURE-ID>.md`. If it exists, that's your plan, written against the current code minutes ago: a map of files, signatures and test names. The code and the test bodies are yours; check its `verify:` lines first, and do not re-plan. If it doesn't exist, this is the easy path: before writing anything, expand `docs/ristretto/plans/<FEATURE-ID>.md` yourself against the current code — real file paths, real names and signatures, the behaviours that prove the criteria — and make each surviving manual check (common.md's reach test) its criterion's box, with a `how:` line. A missing build-plan file is the easy path, never an error to report. Below, "the build plan" means whichever of the two you have.
+Look for `.ristretto/build/<FEATURE-ID>.md`. If it exists, that's your plan, written against the current code minutes ago: a map of files, signatures and test names. The code and the test bodies are yours; check its `verify:` lines first, and do not re-plan. If it doesn't exist, this is the easy path: before writing anything, expand `docs/ristretto/plans/<FEATURE-ID>.md` yourself against the current code — real file paths, real names and signatures, the behaviours that prove the criteria — and make each surviving manual check (common.md's reach test) its criterion's box, with a `how:` line. A missing build-plan file is never an error to report. Below, "the build plan" means whichever of the two you have.
 
 ## Tests first, red first
 
@@ -39,7 +39,7 @@ While expanding an easy contract, stop before writing any code and return `escal
 3. it must create public surface not named in `Provides:`;
 4. any acceptance criterion is `[human]`.
 
-Never lower a tier yourself, and never reach for `blocked:` instead — `blocked` holds back every dependent feature, while an escalation only means the label was optimistic. On a forced-easy run — only when you were told so at dispatch — there is no `escalate:`: build it anyway and name the trigger in your trailing lines as `forced past: <trigger>`, never optional, never softened. It never edits the roadmap's `Tier` cell; only a real `escalate:`, handled by the orchestrator, does.
+Never lower a tier yourself, and never reach for `blocked:` instead: it holds back every dependent feature. On a forced-easy run — only when you were told so at dispatch — there is no `escalate:`: build it anyway and name the trigger in your trailing lines as `forced past: <trigger>`, never optional, never softened. Only a real `escalate:`, handled by the orchestrator, edits the roadmap's `Tier` cell.
 
 ## If you were dispatched as a fixer
 
@@ -53,4 +53,4 @@ Exactly one of:
 `escalate: <FEATURE-ID> — <which trigger, one line>` (easy path only, never on a forced-easy run)
 `fixed: <FEATURE-ID> — <what was fixed / left>` (fixer only)
 
-then your `decided:` lines and at most 3 short lines. Nothing else — only this summary survives.
+then your `decided:` lines, a `setup:` line per fact you added or found to reach the app, never left to init, and at most 3 short lines. Nothing else — only this summary survives.
