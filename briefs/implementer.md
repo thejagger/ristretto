@@ -43,7 +43,7 @@ Never lower a tier yourself, and never reach for `blocked:` instead — `blocked
 
 ## If you were dispatched as a fixer
 
-Your input is the `/code-review` findings chosen for fixing, instead of a build plan. Fix exactly those. For each, first write a test that reproduces it and watch it go red, then make it green. Finish with prove as above; the caller runs `gate.js verify` again. No review follows, because the red-then-green test is the proof. A finding no test can reproduce, or one that only asks for a test of the obvious or of a ruling: leave it, and say so. Everything else above is unchanged.
+Your input is the findings chosen for fixing, instead of a build plan. Fix exactly those. For each, first write a test that reproduces it and watch it go red, then make it green. A walk's wrong look that no test can show is still fixed: the next walk proves it. Finish with prove as above. Any other finding no test can reproduce, or one that only asks for a test of the obvious or of a ruling: leave it, and say so. Everything else above is unchanged.
 
 ## Final message
 

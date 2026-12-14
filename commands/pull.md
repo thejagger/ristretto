@@ -1,6 +1,6 @@
 ---
 description: Builds a planned feature — normal path, with a planner; the brewer sends it unattended.
-argument-hint: '<feature ID, or "next"> [unattended] [nocommit] [decided: <question> → <ruling>]... [contract: <repo>@<hash>:<file>]...'
+argument-hint: '<feature ID, or "next"> [unattended] [nocommit] [fix <n>,...] [decided: <question> → <ruling>]... [contract: <repo>@<hash>:<file>]...'
 ---
 
 You are in the **PULL** phase of ristretto: one feature, built in auto mode and closed by you, never by the user.
@@ -9,6 +9,7 @@ Target: $ARGUMENTS
 - a feature ID, or `next` = the top eligible `planned` row
 - `unattended` — the brewer sent it; nobody is there to answer (box below)
 - `nocommit` — skip the commit at the end
+- `fix <n>,…` — a `done` feature's `## Open findings` to fix, by number
 - `decided: <question> → <ruling>` lines — the brewer's rulings; they bind the build (passed to the planner and the fixer as `Decided (binding)`) and go to the close with the build's own decisions
 - `contract: <repo>@<hash>:<file>` lines — a producer's contract in another repo, at a committed snapshot; every role reads it with `git -C <repo> show <hash>:<file>`, never from that repo's working tree
 - `shot` — shot sent it: skip the planner (step 7) and review at `medium`; nothing else differs.
@@ -38,9 +39,11 @@ Read-only. Its `format:` line first. `current` or `no roadmap` → continue. `be
 
 Read `docs/ristretto/roadmap.md`; take it at its word.
 
-- **`done`** → stop, tell the user, cite its commit (`git log --oneline -E --grep "^[a-z]+\(<FEATURE-ID>\):"`), and list what its plan still leaves open: `[ ] [human]` boxes and `## Open findings`, then its `taken:` decisions as information. Do not re-implement.
+- **`done`** → cite its commit (`git log --oneline -E --grep "^[a-z]+\(<FEATURE-ID>\):"`), list what its plan leaves open — `[ ] [human]` boxes, `## Open findings` numbered — then its `taken:` decisions as information. Never re-implement. Findings to fix (`fix <n>,…`, or the user's pick) take the fix lane below; none → stop.
 - **`blocked`** → attended: show the reason, ask whether to proceed. Unattended: proceed — the brewer fixed it or ruled on it.
 - **`next`** → the top `planned` row whose `Depends:` are all `done`. A `<folder>/<id>` dependency is looked up in `../<folder>/docs/ristretto/roadmap.md`; a missing folder or row is not done. None → stop and say what each is waiting on. A named ID with unfinished `Depends:` → attended: warn and ask.
+
+**The fix lane:** steps 3–6, where a feature branch holding its commit is its branch; step 10's fixer, with those findings, instead of 7–8; then 9, 10, 11 with `fixed`, 13 (its walk looks again at a failed box) and 14. The user's answer to a product question it raises is a `decided:` line.
 
 ## 2. Read the plan
 
@@ -84,7 +87,7 @@ Skipped for shot and for an unattended `easy` row. Dispatch a **planner** subage
 
 ## 8. Implement
 
-Read `${CLAUDE_PLUGIN_ROOT}/briefs/implementer.md` and follow it yourself. The brewer's `decided:` lines bind you as they bind the planner, and a `contract:` is read from its snapshot, never a working tree.
+Read `${CLAUDE_PLUGIN_ROOT}/briefs/implementer.md` and follow it yourself. The brewer's `decided:` lines bind you as they bind the planner.
 
 - `blocked: <reason>` → step 12.
 - `escalate: <trigger>` (easy path only) → attended (shot): stop, disarm, and offer `/ristretto:pull <FEATURE-ID>`; never touch the `Tier` cell. Unattended: go to step 7, then implement again; the trigger goes to the close as `escalated`.
@@ -121,11 +124,12 @@ Then step 9's `verify` again. No second review: each fix's red-then-green test i
 1. Correct `Provides:` in the plan to what was built — the next planner reads it as fact.
 2. Write the close input to `.ristretto/close-<FEATURE-ID>.json` with the Write tool, never a shell heredoc:
    - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; several lines may cite one test; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
-   - `decisions` — every `decided: <question> → <ruling>` from the planner, the implementer and the brewer's arguments, as `{question, ruling}`
+   - `decisions` — every `decided: <question> → <ruling>` from the planner, the implementer, the brewer's arguments and the user in this chat, as `{question, ruling}`
    - `findings` — a measure that came back empty or the same for every case, first; then what review left open
    - `escalated` — the trigger, or null
+   - `fixed` — fix lane: `{finding: <n>, proof}` per fixed finding; `evidence` then holds only new `gates:` and `review:` lines, `findings` what is newly open
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/close.js" <FEATURE-ID> --input .ristretto/close-<FEATURE-ID>.json`. It writes Evidence, taken decisions, open findings and the roadmap row, and removes the build plan and that file.
-4. Commit, per `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s Commits: code, plan and roadmap row in one `feat(<FEATURE-ID>): …`. If the tip is this feature's own `docs(<FEATURE-ID>): …` commit and `git branch -r --contains HEAD` prints nothing, commit with `--amend`: one commit per feature. `nocommit` → skip and say it is left uncommitted.
+4. Commit, per `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s Commits: code, plan and roadmap row in one `feat(<FEATURE-ID>): …`. The fix lane commits `fix(<FEATURE-ID>): …`. If the tip is this feature's own commit and `git branch -r --contains HEAD` prints nothing, commit with `--amend`: one commit per feature. `nocommit` → skip and say it is left uncommitted.
 
 ## 12. Blocked
 

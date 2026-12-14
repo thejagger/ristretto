@@ -6,6 +6,8 @@
 //   node close.js <ID> [--repo <dir>] --input <file>     (or the input on stdin)
 //   the input file is transient: it is removed once its content is placed
 //   input: {"evidence": [..], "decisions": [{"question", "ruling"}], "findings": [..], "escalated": null | "<trigger>"}
+//   a fix of a done feature adds "fixed": [{"finding": <n>, "proof"}]: n counts the `- ` items under
+//   ## Open findings; the plan's record stays and only changes
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -51,7 +53,56 @@ function addDecisions(lines, decisions) {
   lines.splice(last + 1, 0, '- Decisions:', ...taken);
 }
 
+// The `- ` items under ## Open findings, numbered from 1 as pull shows them: [start, end) of each,
+// with its indented continuation lines.
+function findingItems(lines) {
+  const range = sectionRange(lines, 'Open findings');
+  const out = [];
+  if (!range) return out;
+  for (let i = range[0] + 1; i < range[1]; i++) {
+    const last = out[out.length - 1];
+    if (/^-\s+/.test(lines[i])) out.push({ start: i, end: i + 1, text: lines[i].replace(/^-\s+/, '') });
+    else if (last && last.end === i && /^\s+\S/.test(lines[i])) last.end = i + 1;
+  }
+  return out;
+}
+
+// Append `items` to a section as `- ` lines, before its trailing blank lines; create it when missing.
+function addToSection(lines, title, items) {
+  const range = sectionRange(lines, title);
+  if (!range) { setSection(lines, title, items); return; }
+  let at = range[1];
+  while (at > range[0] + 1 && lines[at - 1] === '') at--;
+  lines.splice(at, 0, ...items.map((i) => `- ${i}`));
+}
+
+// A fix of a done feature: the fixed findings move to Evidence as `fixed:` lines, the rest stays.
+// An Evidence line replaces the one with its head (`gates:`, `review:`, `<n>:`), else it is added.
+function fixPlan(lines, input) {
+  const items = findingItems(lines);
+  const ns = input.fixed.map((f) => f && f.finding);
+  const bad = ns.filter((n, i) => !Number.isInteger(n) || n < 1 || n > items.length || ns.indexOf(n) !== i);
+  if (bad.length) throw new Error(`finding ${bad.join(', ')}: not one open finding of ${items.length} - nothing written`);
+  const fixed = input.fixed.map((f) => `fixed: ${items[f.finding - 1].text} — ${f.proof}`);
+  [...ns].sort((a, b) => b - a).forEach((n) => lines.splice(items[n - 1].start, items[n - 1].end - items[n - 1].start));
+  const left = sectionRange(lines, 'Open findings');
+  if (left && lines.slice(left[0] + 1, left[1]).every((l) => !l.trim())) setSection(lines, 'Open findings', []);
+  if ((input.findings || []).length) addToSection(lines, 'Open findings', input.findings);
+  const fresh = [];
+  for (const e of input.evidence) {
+    const head = e.split(':')[0];
+    const range = sectionRange(lines, 'Evidence');
+    const at = range ? lines.slice(range[0], range[1]).findIndex((l) => l.startsWith(`- ${head}:`)) : -1;
+    if (at > 0) lines[range[0] + at] = `- ${e}`;
+    else fresh.push(e);
+  }
+  addToSection(lines, 'Evidence', [...fixed, ...fresh]);
+  addDecisions(lines, input.decisions || []);
+  return lines;
+}
+
 function closePlan(text, input) {
+  if ((input.fixed || []).length) return fixPlan(text.split(/\r?\n/), input).join(eolOf(text));
   const lines = text.split(/\r?\n/);
   addDecisions(lines, input.decisions || []);
   const evidence = [...(input.evidence || [])];
@@ -98,7 +149,7 @@ function readInput(file) {
   text = text.replace(/^﻿/, '');
   try { return JSON.parse(text); } catch (e) {
     try { return JSON.parse(keepStrayBackslashes(text)); } catch { /* the first error names the real fault */ }
-    fail(2, `input is not valid JSON (${e.message}) - it is {evidence, decisions, findings, escalated}`);
+    fail(2, `input is not valid JSON (${e.message}) - it is {evidence, decisions, findings, escalated[, fixed]}`);
   }
 }
 
@@ -127,12 +178,14 @@ function main(argv) {
   if (found.length > 1) fail(2, `${id} is planned in more than one repo: ${found.map((f) => f.repo).join(', ')} - pass --repo`);
   const { plan, repo: where } = found[0];
   const roadmap = path.join(root, where, 'docs', 'ristretto', 'roadmap.md');
-  fs.writeFileSync(plan, closePlan(fs.readFileSync(plan, 'utf8'), input));
+  let closed;
+  try { closed = closePlan(fs.readFileSync(plan, 'utf8'), input); } catch (e) { fail(2, e.message); }
+  fs.writeFileSync(plan, closed);
   fs.writeFileSync(roadmap, closeRoadmap(fs.readFileSync(roadmap, 'utf8'), id, { escalated: input.escalated || null }));
   fs.rmSync(path.join(root, where, '.ristretto', 'build', `${id}.md`), { force: true });
   if (file !== null) fs.rmSync(file, { force: true });
   process.stdout.write(`${JSON.stringify({ plan, roadmap })}\n`);
 }
 
-module.exports = { closePlan, closeRoadmap, sectionRange, setSection };
+module.exports = { addToSection, closePlan, closeRoadmap, findingItems, sectionRange, setSection };
 if (require.main === module) main(process.argv.slice(2));

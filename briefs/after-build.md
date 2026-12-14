@@ -28,7 +28,7 @@ The setup is the owner's: a builder never edits it, it reports a `setup:` line i
    - **could not do it** → leave the box for the owner, untouched.
    The number is the box's `box` from `list`; it stays put after a tick, so one call per look is fine. `--saw` is one line — what you saw, not what you expected: a number, a text on screen, a state.
 4. Commit the plan file only, in its repo: with `--amend --no-edit` while the feature's `feat(<ID>)` commit is the tip and `git branch -r --contains HEAD` prints nothing, so the feature stays one commit; else as `docs(<ID>): checks walked`.
-5. Report line: `checked for you: <ID> — <n> ticked, <m> not as expected, <k> left for you`, with the feature's new hash after an amend.
+5. Report line: `checked for you: <ID> — <n> ticked, <m> not as expected, <k> left for you`, with the feature's new hash after an amend. Any not as expected: `fix: /ristretto:pull <ID> fix <n>,…`, with the `findings` numbers `tick` printed.
 
 ## 2. Push
 

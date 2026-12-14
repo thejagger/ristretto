@@ -40,4 +40,4 @@ A block is solved or kept for the end; it never shows here. Ending your turn whi
 - the problems you met, one line each with how you solved it
 - questions for the product owner, and each setup change after-build left for the owner to answer
 
-Wherever you say findings or checks are open — in this report or in an answer while the brew runs — name each one in a line, or link the plan whose `## Open findings` holds them. A bare count sends the user searching.
+Wherever you say findings or checks are open — in this report or in an answer while the brew runs — name each one in a line, or link the plan whose `## Open findings` holds them. A bare count sends the user searching. The owner asks to fix some: a builder pulls `<ID> unattended fix <n>,…`, with the owner's rulings as `decided:` lines; then walk its boxes again per after-build §1.

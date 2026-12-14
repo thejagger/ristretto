@@ -254,7 +254,17 @@ test('walkRefusesBadNumbers', () => {
   }
   const ok = cli(root, 'tick', 'w', '--by', 'T', '--box', '1', '--saw', 'ok', '--failed', '2', '--saw', 'no', '--date', W);
   assert.strictEqual(ok.status, 0, ok.stderr);
-  assert.deepStrictEqual(JSON.parse(ok.stdout), { plan: file, ticked: [1], kept: [], failed: [2] });
+  assert.deepStrictEqual(JSON.parse(ok.stdout), { plan: file, ticked: [1], kept: [], failed: [2], findings: [1] });
+});
+
+// The walk's report names the fix, `/ristretto:pull <ID> fix <n>`: n is the finding's number under
+// ## Open findings, counted as close.js counts it (notarztverband, 2026-12-14).
+test('failedNamesItsFindingNumber', () => {
+  const r = c.tick(plan.replace('- gates: test ok', '- gates: test ok\n\n## Open findings\n- src/a.js:3 nit\n  more of it\n- src/b.js:1 nit'),
+    { date: W, by: 'T', failed: new Map([[1, 'jumps to top'], [2, 'no mail']]) });
+  assert.deepStrictEqual(r.findings, [3, 4]);
+  const { findingItems } = require('./close.js');
+  assert.ok(findingItems(r.text.split('\n'))[2].text.startsWith('a free user sees the upgrade banner'), r.text);
 });
 
 // Review C1: a walk done one look at a time must not shift onto the next box.

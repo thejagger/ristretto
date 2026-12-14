@@ -108,17 +108,15 @@ function tick(text, opts) {
     const m = evidence && /^(\s*-\s+)(\d+):\s*pending human\s*$/.exec(lines[i]);
     if (m && proven.has(Number(m[2]))) lines[i] = `${m[1]}${m[2]}: ${opts.by ? `seen in ${opts.by}` : 'confirmed in chat'} ${opts.date}`;
   }
+  // Each failed look's number under ## Open findings: the walk's report names `pull <ID> fix <n>`.
+  let numbers = [];
   if (findings.length) {
-    const { sectionRange, setSection } = require('./close.js'); // lazy: close.js requires this file
-    const range = sectionRange(lines, 'Open findings');
-    if (!range) setSection(lines, 'Open findings', findings.map((f) => f.slice(2)));
-    else {
-      let at = range[1];
-      while (at > range[0] + 1 && lines[at - 1] === '') at--;
-      lines.splice(at, 0, ...findings);
-    }
+    const { addToSection, findingItems } = require('./close.js'); // lazy: close.js requires this file
+    addToSection(lines, 'Open findings', findings.map((f) => f.slice(2)));
+    const count = findingItems(lines).length;
+    numbers = findings.map((f, k) => count - findings.length + k + 1);
   }
-  return { text: lines.join(eolOf(text)), ticked, kept, failed };
+  return { text: lines.join(eolOf(text)), ticked, kept, failed, findings: numbers };
 }
 
 function findPlans(root) {
@@ -205,7 +203,7 @@ function main(argv) {
   if (shut.length) fail(2, `box ${shut.join(', ')}: not an open box of ${id} (open: ${[...openBoxes].join(', ')}) - nothing ticked`);
   const r = tick(text, by === null ? { keep, date } : { by, boxes, failed, date });
   fs.writeFileSync(plan, r.text);
-  process.stdout.write(`${JSON.stringify(by === null ? { plan, ticked: r.ticked, kept: r.kept } : { plan, ticked: r.ticked, kept: r.kept, failed: r.failed })}\n`);
+  process.stdout.write(`${JSON.stringify(by === null ? { plan, ticked: r.ticked, kept: r.kept } : { plan, ticked: r.ticked, kept: r.kept, failed: r.failed, findings: r.findings })}\n`);
 }
 
 module.exports = { findPlans, openChecks, tick };
