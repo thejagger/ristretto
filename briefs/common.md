@@ -31,7 +31,7 @@ The suite is a shared cost, paid again at every stop, by every feature, for the 
 
 - **Reuse before writing**: check for an existing utility or pattern before adding new code — catching duplication later costs more than not writing it.
 - **No waste in the code**: no N+1 or hoistable recomputation, no copy-pasted logic, no scaffolding nothing needs yet (YAGNI).
-- **Smallest diff that meets the criteria.**
+- **Meet the criteria and the plan's design with no code beyond them**; without a design, fit the shape of the code around it.
 
 ## Gates
 

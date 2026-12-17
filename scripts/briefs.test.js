@@ -122,7 +122,8 @@ for (const fp of ['ticked by whoever did the check', 'about production', 'cheape
 // 2026-11-20: the setup widens the reach test and who ticks — every role needs it (+81, so +85).
 // 2026-11-21: one test per behaviour, the obvious and intent filtered first, slow tests out of
 // the gates — a rule every role needs (+47 after cutting the duplicated reuse bullet, so +35).
-assert.ok(words(common) < 870, `common.md is ${words(common)} words — it is shared, so every role pays it`);
+// 2026-12-17: the plan's design binds the build (+20).
+assert.ok(words(common) < 890, `common.md is ${words(common)} words — it is shared, so every role pays it`);
 
 // 7b. The setup widens the reach test (2026-11-20): a tool the setup names is a path, and what
 //     ristretto saw with it is the proof.
@@ -138,7 +139,8 @@ assert.ok(!/30–60 seconds/.test(impl), 'the polling cadence paragraph is repla
 assert.ok(/maximum timeout/.test(impl), 'prove is run with the tool\'s maximum timeout, with the background fallback as a conditional');
 assert.ok(!/exactly as `?\.ristretto\.json`? spells them/.test(impl), 'the hand-rolled-command paragraph is replaced by prove');
 // 2026-12-11: a hung hand-run suite is stopped by pid, never by name; the wait is a Monitor (+31).
-assert.ok(words(impl) < 835, `implementer.md is ${words(impl)} words — baseline was 1443`);
+// 2026-12-17: the plan's design binds the build (+25).
+assert.ok(words(impl) < 860, `implementer.md is ${words(impl)} words — baseline was 1443`);
 
 // 9. Together with common.md, a dispatch is well under the 1901-word baseline.
 //    It sat at 1299 when the domain rule landed; that rule binds the implementer too, so the
@@ -150,7 +152,8 @@ assert.ok(words(impl) < 835, `implementer.md is ${words(impl)} words — baselin
 //    2026-11-20: the setup widens the reach test and who ticks — every role needs it (+81, so +85).
 //    2026-11-21: behaviour tests (+47 in common.md) and the slow test on request (+61 here), so +115.
 //    2026-12-11: the hung-suite rule (+31 here), so +32 — a builder nearly killed every Dart process.
-assert.ok(words(impl) + words(read('briefs/common.md')) < 1715,
+//    2026-12-17: the plan's design binds the build (+20 in common.md, +25 here, so +45).
+assert.ok(words(impl) + words(read('briefs/common.md')) < 1760,
   'an implementer dispatch must cost well under 1901 words — 1683 is the target, not the baseline');
 
 // 10. Each role brief exists, defers to common.md, and does not restate it.
@@ -166,7 +169,8 @@ assert.ok(words(impl) + words(read('briefs/common.md')) < 1715,
 // The reviewer and closer briefs went in 2026-11-09: review is /code-review, closing is close.js.
 // Totals moved by the +54 of git rules common.md took over from the closer.
 // 2026-11-20: the setup widens the reach test and who ticks — every role needs it (+81, so +85).
-const CAPS = { 'briefs/planner.md': [450, 1310] }; // 2026-12-10: decisions the code keeps reach the owner too (+12). // 2026-11-21: behaviours and the look (+20 here, +47 in common.md), so +72. // +5, +5 more with the push rule and the builder line in Commits (2026-11-20)
+// 2026-12-17: the plan's design binds the build (+45 here, +20 in common.md, so +65).
+const CAPS = { 'briefs/planner.md': [495, 1375] }; // 2026-12-10: decisions the code keeps reach the owner too (+12). // 2026-11-21: behaviours and the look (+20 here, +47 in common.md), so +72. // +5, +5 more with the push rule and the builder line in Commits (2026-11-20)
 for (const [b, [own, total]] of Object.entries(CAPS)) {
   const t = read(b);
   assert.ok(/common\.md/.test(t), `${b} must send the reader to common.md`);
@@ -223,8 +227,23 @@ const pull = read('commands/pull.md');
 // 2026-12-14 (cap 2125): the fix lane — a done feature's open findings go to the fixer, verify, review
 // and a `fixed` close, then the walk again. The owner said "fix the bugs" after a walk and the whole
 // fix ran outside ristretto (notarztverband). +100, the lane reuses steps 3-14.
-assert.ok(words(pull) < 2140, /* 2026-12-14: the fix lane and the kept report, merged */ `pull.md is ${words(pull)} words — was 8961`);
+// 2026-12-17: the plan's design binds the build (+45).
+assert.ok(words(pull) < 2185, /* 2026-12-14: the fix lane and the kept report, merged */ `pull.md is ${words(pull)} words — was 8961`);
 assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, not restate it');
+// 2026-12-17, design in the plan: the plan's design binds the build like its acceptance, and the
+// close corrects it to what was built.
+{
+  const common = read('briefs/common.md'), planner = read('briefs/planner.md'), impl = read('briefs/implementer.md');
+  assert.ok(!common.includes('Smallest diff that meets the criteria'), 'the smallest diff was the rule that shrank every design');
+  assert.ok(/the plan's design/.test(common) && /no code beyond/.test(common), 'criteria and design, and no code beyond them');
+  assert.ok(/`Not:`/.test(planner) && /`Design:`/.test(planner), 'the planner is bound by Not and Design');
+  assert.ok(/under the name it has/.test(planner) && /already there as/.test(planner), 'an existing piece is reused under its own name and reported');
+  assert.ok(/as the code stands/.test(planner), 'a rule is the work as found at pull');
+  assert.ok(/`Design:`/.test(impl) && /design cannot be met/.test(impl), 'the easy path reads the design and escalates when it cannot be met');
+  assert.ok(/`Not:`/.test(pull) && /`Design:`/.test(pull), 'pull binds Not and Design');
+  assert.ok(/Correct `Provides:` and `Design:`/.test(pull), 'the close corrects the design to what was built');
+  assert.ok(/design <piece>:/.test(pull) && /design rule <n>:/.test(pull), 'each piece and rule gets its own Evidence line');
+}
 assert.ok(/gate\.js" arm/.test(pull) && /gate\.js" disarm/.test(pull), 'pull must arm and disarm through gate.js');
 assert.ok(/gate\.js" state/.test(pull) && /gate\.js" verify/.test(pull), 'pull must run the state pre-flight and verify');
 assert.ok(!/\.ristretto\/gate-retries/.test(pull), 'pull must not know gate.js state filenames any more');

@@ -47,7 +47,7 @@ Read `docs/ristretto/roadmap.md`.
 
 ## 2. Read the plan
 
-`docs/ristretto/plans/<FEATURE-ID>.md`. Its acceptance, decisions and `Provides:` bind — except a criterion the brewer ruled on: its `decided:` line replaces it, for the plan, the build and Evidence. The rest is the build's to decide; an older plan's `## Approach` may be stale. Its `Tier` is in the roadmap row.
+`docs/ristretto/plans/<FEATURE-ID>.md`. Its acceptance, decisions, `Not:`, `Design:` and `Provides:` bind — except a criterion the brewer ruled on: its `decided:` line replaces it, for the plan, the build and Evidence. The rest is the build's to decide; an older plan may lack `Not:` and `Design:`, and its `## Approach` may be stale. Its `Tier` is in the roadmap row.
 
 ## 3. Pre-flight
 
@@ -121,9 +121,9 @@ Then step 9's `verify` again. No second review: each fix's red-then-green test i
 
 ## 11. Close
 
-1. Correct `Provides:` in the plan to what was built — the next planner reads it as fact.
+1. Correct `Provides:` and `Design:` in the plan to what was built — the names as built, a cut rule as it now holds; the next planner reads them as fact.
 2. Write the close input to `.ristretto/close-<FEATURE-ID>.json` with the Write tool, never a shell heredoc:
-   - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
+   - `evidence` — one line for each criterion (a ruled one as ruled), `<n>: <how it was proven>` (red→green test names, command output), `<n>: measured <number> — <command>` for a `[measure]`, `<n>: pending human` where a manual check waits, `<n>: seen in <tool> — <what>` for a setup tool's look, `<n>: no test — <what already guarantees it>`, `<n>: a ruling — read in <file>`; one `design <piece>: <where it lives>` per piece and one `design rule <n>: <how it was checked>` per rule; then `gates: <gate summary>` and `review: /code-review <level> · fixed: <n> · open: <m>`
    - `decisions` — every `decided: <question> → <ruling>` from the planner, the implementer, the brewer's arguments and the user in this chat, as `{question, ruling}`
    - `findings` — a measure that came back empty or the same for every case, first; then what review left open, and anything else unfinished
    - `report` — the `built:`, `test:` and `setup:` lines of **When done**

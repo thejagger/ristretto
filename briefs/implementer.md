@@ -4,7 +4,7 @@ Read `briefs/common.md` first — it binds you before anything below does.
 
 ## Find your build plan
 
-Look for `.ristretto/build/<FEATURE-ID>.md`. If it exists, that's your plan: a map of files, signatures and test names. The code and the test bodies are yours; check its `verify:` lines first, and do not re-plan. If it doesn't exist, this is the easy path: before writing anything, expand `docs/ristretto/plans/<FEATURE-ID>.md` yourself against the current code — real file paths, real names and signatures, the behaviours that prove the criteria — and make each surviving manual check (common.md's reach test) its criterion's box, with a `how:` line, look entry first. A missing build-plan file is never an error to report. Below, "the build plan" means whichever of the two you have.
+Look for `.ristretto/build/<FEATURE-ID>.md`. If it exists, that's your plan: a map of files, signatures and test names. The code and the test bodies are yours; check its `verify:` lines first, and do not re-plan. If it doesn't exist, this is the easy path: before writing anything, expand `docs/ristretto/plans/<FEATURE-ID>.md` yourself against the current code — real file paths, real names and signatures, the behaviours that prove the criteria — and make each surviving manual check (common.md's reach test) its criterion's box, with a `how:` line, look entry first. Its `Not:` and `Design:` bind as its acceptance does. A missing build-plan file is never an error to report. Below, "the build plan" means whichever of the two you have.
 
 ## Tests first, red first
 
@@ -34,7 +34,7 @@ Adjacent problems go in your final message as suggestions, not fixes.
 
 While expanding an easy contract, stop before writing any code and return `escalate: <trigger>` if any of these is true:
 
-1. the contract cannot be satisfied as written against the current code;
+1. the contract cannot be satisfied, or the design cannot be met, as written against the current code;
 2. it needs a new dependency, a migration, a schema change, or a manual check the contract does not already name;
 3. it must create public surface not named in `Provides:`;
 4. any acceptance criterion is `[human]`.
