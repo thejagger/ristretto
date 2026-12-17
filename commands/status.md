@@ -35,6 +35,7 @@ Filter (optional): $ARGUMENTS
    If any rows carry a `Flight`, group the output by flight (standalone `—` rows last under "Other"). Within a group, a feature still waiting on an unfinished `Depends:` prerequisite gets a small `⏳` marker so it's clear why `pull next` would skip it — only a prerequisite that is not `done` earns that marker. A `done` row whose plan still asks a person something gets a 🔧. Don't over-decorate — one marker, no analysis.
 
    Show each row's `Tier`. Mark an `easy` row plainly (e.g. a trailing `· easy`); leave `normal` unmarked, since it is the default and marking it would be noise on every row. A row that escalated reads `normal` — the ratchet rewrote it — and its `## Evidence` records what it escalated from.
+   Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/pieces.js"` and print its lines as they come, if there are any: each names a piece of code that two plans both describe.
 5. If nothing matches the filter, say so plainly.
 6. **Milestone.** If every feature is `done` (gauge full), replace the gauge with a full celebratory cup:
    ```

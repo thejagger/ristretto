@@ -244,6 +244,9 @@ assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, n
   assert.ok(/Correct `Provides:` and `Design:`/.test(pull), 'the close corrects the design to what was built');
   assert.ok(/design <piece>:/.test(pull) && /design rule <n>:/.test(pull), 'each piece and rule gets its own Evidence line');
 }
+assert.ok(/`Design:`/.test(read('commands/grind.md')), 'grind reads a plan\'s design where it reads its decisions');
+assert.ok(read('commands/status.md').includes('scripts/pieces.js'), 'status shows a piece two plans claim');
+assert.ok(!/No paths, no code/.test(read('README.md')) && /`Design:`/.test(read('README.md')) && /`Not:`/.test(read('README.md')), 'the README describes the plan as it is written now');
 assert.ok(/gate\.js" arm/.test(pull) && /gate\.js" disarm/.test(pull), 'pull must arm and disarm through gate.js');
 assert.ok(/gate\.js" state/.test(pull) && /gate\.js" verify/.test(pull), 'pull must run the state pre-flight and verify');
 assert.ok(!/\.ristretto\/gate-retries/.test(pull), 'pull must not know gate.js state filenames any more');

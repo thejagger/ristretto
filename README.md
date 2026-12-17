@@ -15,10 +15,10 @@ A small set of commands following the lifecycle **review → plan → build**, p
 
 ## A short plan, a fresh build plan
 
-Plans that bake in file edits and literal code rot when you batch-plan and build days later. Drift never touches an acceptance criterion, a signature, or a decision — so that is all a ristretto plan holds:
+Plans that bake in file edits and literal code rot when you batch-plan and build days later. Drift never touches an acceptance criterion, a signature, a decision, or a design written as a target — so that is all a ristretto plan holds:
 
-- **The plan — written by `prep`, from the conversation.** Goal, why, acceptance criteria said so that they could turn out false, the decisions you made (each with its source), `Depends:`, and `Provides:` at type level when another feature depends on it. No paths, no code. What was never discussed is the builder's to decide, recorded as `taken:` for you to overrule.
-- **The build plan — generated at pull time, then thrown away.** `pull` dispatches a **planner** subagent that reads the plan, takes each dependency's `Provides:` as fact, reads the code as it is right now, and writes `.ristretto/build/<FEATURE-ID>.md`: real file paths, real names and signatures, the name and level of each test. It lives in `.ristretto/` (gitignored) and is deleted at close.
+- **The plan — written by `prep`, from the conversation.** Goal, why, what it leaves out on purpose (`Not:`), acceptance criteria said so that they could turn out false, the design as a target (`Design:` — the pieces the feature introduces and the rules true of the code afterwards, never today's code), the decisions you made with the option you dropped and their source, `Depends:`, and `Provides:` at type level for every piece it settles. A design written this way survives other tickets landing first: it names only what this feature brings and what must hold afterwards, so there is nothing in it for other work to move. What prep filled in without your yes is marked `call:`; what was never discussed is the builder's to decide, recorded as `taken:` for you to overrule.
+- **The build plan — generated at pull time, then thrown away.** `pull` dispatches a **planner** subagent that reads the plan, takes each dependency's `Provides:` and `Design:` as fact, reads the code as it is right now, and writes `.ristretto/build/<FEATURE-ID>.md`: real file paths, real names and signatures, the name and level of each test. It lives in `.ristretto/` (gitignored) and is deleted at close.
 
 A planner that can't satisfy the plan against the current code returns `blocked` and **no implementer ever runs** — the cheapest place for a bad spec to fail.
 
@@ -27,7 +27,7 @@ A planner that can't satisfy the plan against the current code returns `blocked`
 State lives in files, not the conversation — clearing the chat never loses it.
 
 - `roadmap.md` is the fast-read index; `pull` boots from it instead of re-scanning the repo.
-- **`Provides:` closes type drift across a Flight** — when B depends on A, `prep` checks that A's `Provides:` covers what B needs, and at close `pull` corrects `Provides:` in the plan to whatever was actually built, because that's what the next feature's planner reads as fact.
+- **`Provides:` closes type drift across a Flight** — when B depends on A, `prep` checks that A's `Provides:` covers what B needs, and at close `pull` corrects `Provides:` and `Design:` in the plan to whatever was actually built, because that's what the next feature's planner reads as fact.
 - **Flight grouping + `Depends:` give honest ordering without a scheduler** — `/ristretto:pull next` skips any feature still waiting on an unfinished prerequisite, so you can't pull work whose foundation isn't built yet. A prerequisite counts as finished when it's `done`, even while a box in its plan still waits on you; `blocked` holds dependents back. ristretto stays one-feature-at-a-time; the graph is recorded, not run as parallel waves.
 - **Closing is `pull`'s job, every time** — it archives the plan and flips the roadmap row automatically. You never close by hand, so "forgot to close" can't happen.
 - The roadmap is trusted as written. Keeping it honest is yours — but since closing is automatic, it stays honest with almost no effort, and it doubles as a plain-language view of what's done and what's next.
