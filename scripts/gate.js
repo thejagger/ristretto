@@ -52,6 +52,7 @@ const crypto = require('crypto');
 const { spawn, spawnSync, execSync } = require('child_process');
 const { readReport } = require('./testreport');
 const { ratchet, load: loadBaseline, save: saveBaseline } = require('./baseline');
+const { formatCost } = require('./cost');
 
 const MODE = process.argv[2] || 'quick';
 const ARG = process.argv[3] || '';
@@ -1098,8 +1099,8 @@ function timeReport(t, times) {
     const number = (ms) => (Number.isFinite(ms) ? ms : null);
     const beforeMs = number(t.armedList.testMs);
     const nowMs = number(observedQuiet['test:ms']);
-    const suite = beforeMs !== null && nowMs !== null ? ` · suite ${secs(beforeMs)} → ${secs(nowMs)}` : '';
-    cost = { line: `tests: +${t.fresh.length} new · +${secs(addedMs)} in new tests${suite}`, fresh: t.fresh.length, addedMs, beforeMs, nowMs };
+    const numbers = { fresh: t.fresh.length, addedMs, beforeMs, nowMs };
+    cost = { line: formatCost(numbers), ...numbers };
     lines.push(cost.line);
   }
   if (t.tail.length) {
