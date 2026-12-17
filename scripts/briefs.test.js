@@ -412,6 +412,21 @@ for (const field of ['- Goal:', '- Why:', '- Acceptance:', '- Decisions:', '- De
   assert.ok(prep.includes(field), `the plan template carries "${field}" — board-plan.mjs and confirm.js read these`);
 }
 assert.ok(/behaviour stays the same and the suite stays green/.test(prep), 'a refactor has an acceptance of its own');
+// 2026-12-17, design in the plan (spec 2026-12-17-design-in-the-plan-design.md): the plan carries the
+// target, never today's code, so it stays buildable after other tickets land.
+{
+  const order = ['- Goal:', '- Why:', '- Not:', '- Acceptance:', '- Design:', '- Decisions:', '- Depends:', '- Provides:'].map((f) => prep.indexOf(f));
+  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'the plan template has its fields in reading order, Not and Design among them');
+  assert.ok(!prep.includes('no file paths, no edits, no code'), 'the plan may hold names the feature itself introduces');
+  assert.ok(prep.includes('nothing that depends on how the code looks today'), 'the one test of a design line');
+  for (const kind of ['rule:', 'used like:', "builder's:"]) assert.ok(prep.includes(kind), `the design has a "${kind}" line`);
+  assert.ok(/· not <[^>]+>: </.test(prep), 'the dropped option stays with its ruling');
+  assert.ok(/call: </.test(prep) && /please check/.test(prep), 'what nobody said yes to is marked call: and listed once more');
+  assert.ok(/belongs to exactly one plan/.test(prep), 'one owner per piece');
+  assert.ok(prep.includes('scripts/pieces.js'), 'prep runs the duplicate-piece check before it writes a plan');
+  assert.ok(!/only when one depends on this/.test(prep), 'Provides is written for every settled piece');
+  assert.ok(/as its builder/.test(prep) && /never unasked|only on a yes/.test(prep), 'the reader pass is an offer');
+}
 
 // 26. The domain store is gone, and nothing tells an agent to read or write it.
 for (const p of ['briefs/researcher.md', 'scripts/research.js', 'hooks/board-domain.mjs']) {
