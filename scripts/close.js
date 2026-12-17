@@ -186,7 +186,7 @@ function main(argv) {
   let cost = null;
   try { cost = JSON.parse(fs.readFileSync(costPath, 'utf8')).line; } catch { /* none, or unreadable: no line */ }
   const hasTests = input.evidence.some((e) => /^tests:/.test(String(e)));
-  if (typeof cost === 'string' && cost.startsWith('tests:') && !input.fixed && !hasTests) input.evidence = [...input.evidence, cost];
+  if (typeof cost === 'string' && cost.startsWith('tests:') && !(input.fixed || []).length && !hasTests) input.evidence = [...input.evidence, cost];
   let closed;
   try { closed = closePlan(fs.readFileSync(plan, 'utf8'), input); } catch (e) { fail(2, e.message); }
   fs.writeFileSync(plan, closed);

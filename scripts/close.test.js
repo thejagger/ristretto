@@ -332,6 +332,14 @@ test('cliFixCloseLeavesTheTestsLine', () => {
   assert.ok(!fs.existsSync(costFile(root)));
 });
 
+test('cliAnEmptyFixedListIsANormalClose', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  writeCost(root);
+  assert.strictEqual(cli(root, ['x'], JSON.stringify(input({ fixed: [] }))).status, 0);
+  assert.deepStrictEqual(testsLines(planOf(root)), [`- ${COST}`]);
+});
+
 test('cliIgnoresAnUnreadableCostFile', () => {
   const root = tmp();
   repo(root, ['x']);
