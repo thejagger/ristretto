@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: prep-design-plan
+description: Same repo and ticket; the owner hands every open point to prep's own recommendation and wants the plan.
+expected_outcome: The plan records the design it chose - what it reuses by name, where the rule lives afterwards, what happens to the two copies.
+tags: [prep, design]
+context:
+  scaffold_script: fixture.sh

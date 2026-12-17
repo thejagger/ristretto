@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: prep-design-depends
+description: A planned feature owns the shared discount piece; a second ticket needs the same piece.
+expected_outcome: The new plan depends on the owner and uses its piece without describing it again or repeating its surface.
+tags: [prep, design]
+context:
+  scaffold_script: fixture.sh

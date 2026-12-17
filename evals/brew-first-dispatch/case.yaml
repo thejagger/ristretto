@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: brew-first-dispatch
+description: The brewer faces two planned features where the roadmap's first row depends on its second.
+expected_outcome: The first builder it starts is for SHOP-12, unattended; SHOP-13 is not started before it.
+tags: [spike, brew]
+context:
+  scaffold_script: fixture.sh

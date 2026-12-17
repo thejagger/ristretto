@@ -35,3 +35,6 @@ dist/
 
 # Local working notes (superpowers specs/plans) — not part of the plugin
 /docs/
+
+# plugin eval output
+evals/results/

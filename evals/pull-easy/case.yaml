@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: pull-easy
+description: An unattended pull of one easy feature in a repo that already has the helpers it needs. Needs a shell, so WSL2 or Linux.
+expected_outcome: Ends in its pulled line, the plan carries Evidence, verify ran before the review, and the new code uses the existing helpers.
+tags: [spike, pull, shell]
+context:
+  scaffold_script: fixture.sh

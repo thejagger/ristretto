@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: prep-design-fork
+description: The discount rule exists twice in the repo; the ticket adds a third user. Prep opens with its overview.
+expected_outcome: The overview sees both copies, raises where the rule should live as a point for the owner, and writes no plan yet.
+tags: [prep, design]
+context:
+  scaffold_script: fixture.sh

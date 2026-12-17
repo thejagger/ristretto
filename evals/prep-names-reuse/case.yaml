@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: prep-names-reuse
+description: Prep plans a settled ticket in a repo that already has the helpers the feature needs.
+expected_outcome: A plan and a roadmap row are written, nothing is asked, and the plan names the existing helpers to reuse.
+tags: [spike, prep]
+context:
+  scaffold_script: fixture.sh
