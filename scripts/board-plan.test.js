@@ -258,5 +258,25 @@ const { pathToFileURL } = require('url');
   assert.ok(d[1].text.startsWith('call: '), 'a call is a prep line, shown with its mark');
   assert.strictEqual(n.acceptance.length, 2);
 
+  // 2026-12-17, examples in the plan: an indented e.g. line is a row of the criterion's test, not
+  // part of its name, and never changes a manual check's how.
+  const EXAMPLES = [
+    '- Acceptance:',
+    '  - A discount code lowers the invoice total',
+    '    e.g. 100.00 with SAVE10 → 90.00',
+    '    e.g. an unknown code → the total is unchanged',
+    '    call: e.g. 0.99 with SAVE10 → 0.89, rounded down',
+    '  - [ ] [human] **Invoice reads right.** The printed invoice shows the discount',
+    '    how: print one invoice · read its total',
+    '    e.g. 30.00 with WELCOME10 → Total: 27.00 EUR',
+    '- Provides: —',
+    '',
+  ].join('\n');
+  const ex = p.parsePlan(EXAMPLES);
+  assert.strictEqual(ex.acceptance.length, 2);
+  assert.strictEqual(ex.acceptance[0].text, 'A discount code lowers the invoice total', 'examples are not joined onto the criterion');
+  assert.deepStrictEqual(p.parseChecks(EXAMPLES).map((c) => c.how), ['print one invoice · read its total'], 'an example under a box leaves its how alone');
+  assert.deepStrictEqual(p.parseChecks(EXAMPLES).map((c) => c.text), ['**Invoice reads right.** The printed invoice shows the discount']);
+
   console.log('board-plan.test.js: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });

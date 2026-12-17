@@ -8,6 +8,10 @@
 
 const NONE = /^[—–-]?$/;
 
+// An example under an acceptance line (`e.g. 100.00 with SAVE10 → 90.00`, or `call: e.g. …` where
+// nobody said yes to it): a row of the criterion's test, never part of its name or a check's how.
+const EXAMPLE = /^\s+(?:call:\s+)?e\.g\.\s/;
+
 // A `- Name: value` field: its inline value and the indented `- ` items under it, an item's
 // wrapped lines joined back onto it.
 function field(lines, name) {
@@ -18,6 +22,7 @@ function field(lines, name) {
   const items = [];
   for (let i = at + 1; i < lines.length && /^\s+\S/.test(lines[i]); i++) {
     if (/^\s+how:\s/.test(lines[i])) continue; // a manual check's steps, read by parseChecks
+    if (EXAMPLE.test(lines[i])) continue;
     if (/^\s+-\s+/.test(lines[i])) items.push(lines[i].replace(/^\s+-\s+/, '').trim());
     else if (items.length > 0) items[items.length - 1] += ` ${lines[i].trim()}`;
   }
@@ -211,6 +216,7 @@ export function parseChecks(text) {
     const box = /^(\s*)-\s+\[([ xX])\]\s+\[human\]\s*(.*)$/.exec(line);
     if (box) { cur = { indent: box[1].length, item: { done: box[2] !== ' ', text: box[3].trim(), how: '', ...marked(box[3]) } }; out.push(cur.item); continue; }
     if (!cur || !line.trim() || /^\s*/.exec(line)[0].length <= cur.indent || (migrated && /^\s*-\s/.test(line))) { cur = null; continue; }
+    if (EXAMPLE.test(line)) continue;
     const how = /^\s+how:\s*(.*)$/.exec(line);
     if (how) cur.item.how = how[1].trim();
     else if (cur.item.how) cur.item.how += ` ${line.trim()}`;

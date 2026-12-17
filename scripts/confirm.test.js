@@ -378,5 +378,15 @@ test('Design and Decisions items are neither criteria nor boxes', () => {
   assert.deepStrictEqual(c.openChecks(NEW).map((o) => [o.n, o.criterion]), [[1, 2]]);
 });
 
+// 2026-12-17, examples in the plan: e.g. lines under a criterion and under a box.
+const EXAMPLES = NEW
+  .replace('"Total: 27.00 EUR".\n', '"Total: 27.00 EUR".\n    e.g. 30.00 with WELCOME10 → 27.00\n    call: e.g. 0.99 with WELCOME10 → 0.89, rounded down\n')
+  .replace('    how: till · print one\n', '    how: till · print one\n    e.g. 30.00 with WELCOME10 → Total: 27.00 EUR\n');
+
+test('e.g. lines change no box: the same checks, criteria and how', () => {
+  assert.ok(EXAMPLES.includes('    e.g. 30.00 with WELCOME10 → Total') && EXAMPLES.includes('call: e.g.'));
+  assert.deepStrictEqual(c.openChecks(EXAMPLES), c.openChecks(NEW));
+});
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

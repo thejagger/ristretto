@@ -259,6 +259,17 @@ const NEW = [
   '',
 ].join('\n');
 
+// 2026-12-17, examples in the plan: e.g. lines under a criterion and under a box.
+const EXAMPLES = NEW
+  .replace('"Total: 27.00 EUR".\n', '"Total: 27.00 EUR".\n    e.g. 30.00 with WELCOME10 → 27.00\n    call: e.g. 0.99 with WELCOME10 → 0.89, rounded down\n')
+  .replace('    how: till · print one\n', '    how: till · print one\n    e.g. 30.00 with WELCOME10 → Total: 27.00 EUR\n');
+
+test('a close leaves the acceptance block and its e.g. lines byte-identical', () => {
+  const block = (t) => t.slice(t.indexOf('- Acceptance:'), t.indexOf('- Design:'));
+  assert.ok(block(EXAMPLES).includes('call: e.g.'));
+  assert.strictEqual(block(c.closePlan(EXAMPLES, input())), block(EXAMPLES));
+});
+
 test('taken lines land under Decisions, never under Design or Not', () => {
   const out = c.closePlan(NEW, { evidence: ['1: t'], decisions: [{ question: 'q', ruling: 'r' }], findings: [], report: [] }).split('\n');
   const taken = out.indexOf('  - taken: q → r');
