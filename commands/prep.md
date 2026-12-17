@@ -38,6 +38,7 @@ Then open with the overview, in chat:
 - **What's there** — a few lines: what exists, what this would touch.
 - **Each open point** — the options, each with a score out of 5 and what decides between them: price, a link to the source, maturity, fit with this repo, best practice. Your recommendation, and why in a clause.
 - **Settled** — what the ticket, the code or an earlier plan already decides, cited, so nobody asks it again.
+- **Examples** — under each open point or settled rule that turns on values, the examples you would write into the plan. An example the user would answer differently is an open point.
 - **The setup**, one line, only when it has a `none yet` slot that this session has a tool for, or that this feature would fill: init can take the tool now; the build fills the slot itself.
 
 Only what would change a decision earns a line. A clear ticket's overview is a few lines and a ready plan; an idea or a refactor gets the full spread.
@@ -89,6 +90,7 @@ Default to **one** plan per input: the ID is the git-tracking key, and over-spli
 - Not: <what this leaves out on purpose · what would count as failure even if it works>, or —
 - Acceptance:
   - <what the user gets, said so that it could turn out false>
+    e.g. <a case> → <what the user gets>
   - [ ] [human] **<its name, two or three words>.** <a criterion this repo gives ristretto no path to>
     how: <the look entry or entries it needs · what a person has to do>
 - Design:
@@ -103,7 +105,7 @@ Default to **one** plan per input: the ID is the git-tracking key, and over-spli
 - Provides: <the surface of each piece you settled, at type level — `sendOtp(phone: string): Promise<OtpToken>`; else —>
 ```
 
-- **Acceptance** is what the user gets. Every line is proven by the build — by a behaviour test, often one for several lines, or by a look during the build — so write only what you would want a build stopped for. How a line is proven is the builder's call; a slow test — a browser, a model, an upload, run only when the owner asks — exists only where the owner wants one, as a decision `make sure → <what>`. What only a real run can tell — a score, a latency — say so in the line; it is measured, never promised.
+- **Acceptance** is what the user gets. Every line is proven by the build — by a behaviour test, often one for several lines, or by a look during the build — so write only what you would want a build stopped for. How a line is proven is the builder's call; a slow test — a browser, a model, an upload, run only when the owner asks — exists only where the owner wants one, as a decision `make sure → <what>`. What only a real run can tell — a score, a latency — say so in the line; it is measured, never promised. Where a line's truth turns on values — a sum, a rounding, a limit, a date, a format, a change of state — put examples under it: the usual case and each edge of the rule. Most lines get none. An example from the ticket, or one the user said yes to, is `e.g.`; one nobody saw is `call: e.g.`.
 - **A refactor's acceptance** is that behaviour stays the same and the suite stays green, plus anything it must newly make possible. The shape it is after is a decision.
 - **`[human]`** only where `${CLAUDE_PLUGIN_ROOT}/briefs/common.md`'s reach test says so, and never about production. It should feel rare. Its bold name is what the board calls the check (`**Live backend.**`); of `how:` the board shows only what comes after the ` · `, so the steps go there, shortest first. A finding taken in from a done plan is marked there: `confirm.js later <ID> --finding <n> --to <new ID>`, every copy.
 - **`Not:`** is what the feature leaves out on purpose, and what would make it a failure even if it works. Nothing on it is built. A scope ruling goes here, not among the decisions.
@@ -114,7 +116,7 @@ Default to **one** plan per input: the ID is the git-tracking key, and over-spli
 
 Add or update the feature's roadmap row and fill every cell, all five — a row short one cell shifts every column after it. `easy` is a claim that this plan is already concrete enough that a planner would add nothing; write it with a `- Tier: easy — <one clause>` line in the plan. When torn, `normal`.
 
-Show the plan in chat once, with its `call:` lines listed again under "please check", and change what the user corrects; a call the user confirms loses its mark. For a plan with several pieces, or an input that was split, offer one fresh read of the plan as its builder: a general-purpose subagent that reports what it would have to guess. It costs about as much as a small build, so it runs only on a yes.
+Show the plan in chat once, with its `call:` lines, `call: e.g.` among them, listed again under "please check", and change what the user corrects; a call the user confirms loses its mark. For a plan with several pieces, or an input that was split, offer one fresh read of the plan as its builder: a general-purpose subagent that reports what it would have to guess. It costs about as much as a small build, so it runs only on a yes.
 
 ## 5. Build it now?
 

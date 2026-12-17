@@ -18,7 +18,7 @@ Write `.ristretto/build/<FEATURE-ID>.md`: a one-page map for the implementer, wh
 
 - files, by exact path;
 - each design piece: its creating unit, or what already fills its role, reused under the name it has (`decided: <piece> → already there as <name>`); other new names with signatures;
-- the behaviours that prove its criteria, each as when → then: file, level, the criteria it proves;
+- the behaviours that prove its criteria, each as when → then: file, level, the criteria it proves and their `e.g.` rows, as written;
 - for what only a real run can tell (`[measure]` in older plans), its command.
 
 No code blocks: what reading can't settle is a `verify: <what>` line. Every name exists or a unit defines it. A `rule:` is this feature's work as the code stands; beyond the plan's intent, cut it: `decided: <rule> → <what holds>`.

@@ -123,7 +123,8 @@ for (const fp of ['ticked by whoever did the check', 'about production', 'cheape
 // 2026-11-21: one test per behaviour, the obvious and intent filtered first, slow tests out of
 // the gates — a rule every role needs (+47 after cutting the duplicated reuse bullet, so +35).
 // 2026-12-17: the plan's design binds the build (+20).
-assert.ok(words(common) < 890, `common.md is ${words(common)} words — it is shared, so every role pays it`);
+// 2026-12-17: the plan's examples are rows of the behaviour's test (cap +30).
+assert.ok(words(common) < 920, `common.md is ${words(common)} words — it is shared, so every role pays it`);
 
 // 7b. The setup widens the reach test (2026-11-20): a tool the setup names is a path, and what
 //     ristretto saw with it is the proof.
@@ -153,7 +154,8 @@ assert.ok(words(impl) < 860, `implementer.md is ${words(impl)} words — baselin
 //    2026-11-21: behaviour tests (+47 in common.md) and the slow test on request (+61 here), so +115.
 //    2026-12-11: the hung-suite rule (+31 here), so +32 — a builder nearly killed every Dart process.
 //    2026-12-17: the plan's design binds the build (+20 in common.md, +25 here, so +45).
-assert.ok(words(impl) + words(read('briefs/common.md')) < 1760,
+//    2026-12-17: the plan's examples are rows of the behaviour's test, in common.md (cap +35).
+assert.ok(words(impl) + words(read('briefs/common.md')) < 1795,
   'an implementer dispatch must cost well under 1901 words — 1683 is the target, not the baseline');
 
 // 10. Each role brief exists, defers to common.md, and does not restate it.
@@ -170,7 +172,8 @@ assert.ok(words(impl) + words(read('briefs/common.md')) < 1760,
 // Totals moved by the +54 of git rules common.md took over from the closer.
 // 2026-11-20: the setup widens the reach test and who ticks — every role needs it (+81, so +85).
 // 2026-12-17: the plan's design binds the build (+45 here, +20 in common.md, so +65).
-const CAPS = { 'briefs/planner.md': [495, 1375] }; // 2026-12-10: decisions the code keeps reach the owner too (+12). // 2026-11-21: behaviours and the look (+20 here, +47 in common.md), so +72. // +5, +5 more with the push rule and the builder line in Commits (2026-11-20)
+// 2026-12-17: the plan's examples travel into the build plan (+6 here, the rest in common.md: cap +40).
+const CAPS = { 'briefs/planner.md': [495, 1415] }; // 2026-12-10: decisions the code keeps reach the owner too (+12). // 2026-11-21: behaviours and the look (+20 here, +47 in common.md), so +72. // +5, +5 more with the push rule and the builder line in Commits (2026-11-20)
 for (const [b, [own, total]] of Object.entries(CAPS)) {
   const t = read(b);
   assert.ok(/common\.md/.test(t), `${b} must send the reader to common.md`);
@@ -228,7 +231,8 @@ const pull = read('commands/pull.md');
 // and a `fixed` close, then the walk again. The owner said "fix the bugs" after a walk and the whole
 // fix ran outside ristretto (notarztverband). +100, the lane reuses steps 3-14.
 // 2026-12-17: the plan's design binds the build (+45).
-assert.ok(words(pull) < 2185, /* 2026-12-14: the fix lane and the kept report, merged */ `pull.md is ${words(pull)} words — was 8961`);
+// 2026-12-17: a corrected example is corrected in the plan too (cap +5).
+assert.ok(words(pull) < 2190, /* 2026-12-14: the fix lane and the kept report, merged */ `pull.md is ${words(pull)} words — was 8961`);
 assert.ok(/implementer\.md/.test(pull), 'pull must read the implementer brief, not restate it');
 // 2026-12-17, design in the plan: the plan's design binds the build like its acceptance, and the
 // close corrects it to what was built.
@@ -448,6 +452,17 @@ assert.ok(/behaviour stays the same and the suite stays green/.test(prep), 'a re
   assert.ok(prep.includes('scripts/pieces.js'), 'prep runs the duplicate-piece check before it writes a plan');
   assert.ok(!/only when one depends on this/.test(prep), 'Provides is written for every settled piece');
   assert.ok(/as its builder/.test(prep) && /never unasked|only on a yes/.test(prep), 'the reader pass is an offer');
+}
+
+// 2026-12-17, examples in the plan (spec 2026-12-17-test-cost-and-examples-design.md): where a line
+// turns on values, the cases the owner agreed to travel in the plan and the builder's test asserts them.
+{
+  const start = prep.indexOf('# <FEATURE-ID>');
+  const template = prep.slice(start, prep.indexOf('```', start));
+  assert.ok(/\n\s+e\.g\. /.test(template), 'the plan template carries an example under an acceptance line');
+  assert.ok(prep.includes('call: e.g.'), 'an example nobody said yes to is marked call:');
+  assert.ok(common.includes('`e.g.`'), 'common.md makes the examples rows of the behaviour\'s test');
+  assert.ok(read('briefs/planner.md').includes('`e.g.`'), 'the planner carries the examples into the build plan');
 }
 
 // 26. The domain store is gone, and nothing tells an agent to read or write it.
