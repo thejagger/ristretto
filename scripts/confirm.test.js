@@ -351,5 +351,32 @@ test('aPassingRewalkTakesItsOwnFindingAway', () => {
   assert.ok(t.includes('b.ts:9: the export drops the last row'), 'other findings stay');
 });
 
+// 2026-12-17, design in the plan: a new-format plan (Not:, Design:, a dropped option, a call: line).
+const NEW = [
+  '# SHOP-14',
+  '',
+  "- Goal: An order's invoice shows the total after its discount code.",
+  '- Why: customers who used a code · their invoice no longer shows more than the cart did',
+  '- Not: tax on the invoice · a separate discount line',
+  '- Acceptance:',
+  '  - An order of 30.00 EUR with WELCOME10 is invoiced as "Total: 27.00 EUR".',
+  '  - [ ] [human] **Live till.** the till prints it',
+  '    how: till · print one',
+  '- Design:',
+  '  - discountedTotal — the one discount rule; holds the code table · knows nothing about carts, tax or formatting',
+  '  - rule: cart, checkout and invoice all get their discount from it; no second code table exists',
+  "  - builder's: where it lives, how the table is stored",
+  '- Decisions:',
+  '  - Rounding on a fraction of a cent → down, as checkout charges · not half-up: the invoice must match the money taken',
+  '  - call: Code matching → exact',
+  '- Depends: —',
+  '- Provides: discountedTotal(totalCents: number, code?: string): number',
+  '',
+].join('\n');
+
+test('Design and Decisions items are neither criteria nor boxes', () => {
+  assert.deepStrictEqual(c.openChecks(NEW).map((o) => [o.n, o.criterion]), [[1, 2]]);
+});
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

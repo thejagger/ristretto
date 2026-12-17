@@ -227,5 +227,36 @@ const { pathToFileURL } = require('url');
   assert.deepStrictEqual(['a.ts:3 (nit): x', 'b (review nit, c.dart:9)', 'Not a correctness bug: y', 'd — later: owner', 'e — → v1-x', 'f: real'].map(p.findingState),
     ['nit', 'nit', 'nit', 'later', 'moved', 'open']);
 
+  // 2026-12-17, design in the plan: a new-format plan (Not:, Design:, a dropped option, a call: line).
+  const NEW = [
+    '# SHOP-14',
+    '',
+    "- Goal: An order's invoice shows the total after its discount code.",
+    '- Why: customers who used a code · their invoice no longer shows more than the cart did',
+    '- Not: tax on the invoice · a separate discount line',
+    '- Acceptance:',
+    '  - An order of 30.00 EUR with WELCOME10 is invoiced as "Total: 27.00 EUR".',
+    '  - [ ] [human] **Live till.** the till prints it',
+    '    how: till · print one',
+    '- Design:',
+    '  - discountedTotal — the one discount rule; holds the code table · knows nothing about carts, tax or formatting',
+    '  - rule: cart, checkout and invoice all get their discount from it; no second code table exists',
+    "  - builder's: where it lives, how the table is stored",
+    '- Decisions:',
+    '  - Rounding on a fraction of a cent → down, as checkout charges · not half-up: the invoice must match the money taken',
+    '  - call: Code matching → exact',
+    '- Depends: —',
+    '- Provides: discountedTotal(totalCents: number, code?: string): number',
+    '',
+  ].join('\n');
+
+  const n = p.parsePlan(NEW);
+  assert.strictEqual(n.depends.length, 0);
+  assert.strictEqual(n.goal, "An order's invoice shows the total after its discount code.");
+  const d = p.parseDecisions(NEW);
+  assert.deepStrictEqual(d.map((x) => x.taken), [false, false]);
+  assert.ok(d[1].text.startsWith('call: '), 'a call is a prep line, shown with its mark');
+  assert.strictEqual(n.acceptance.length, 2);
+
   console.log('board-plan.test.js: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });

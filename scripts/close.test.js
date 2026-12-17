@@ -236,6 +236,41 @@ test('cliBadInputSaysWhy', () => {
   assert.ok(missing.stderr.includes('cannot read') && missing.stderr.includes('nope.json'), missing.stderr);
 });
 
+// 2026-12-17, design in the plan: a new-format plan (Not:, Design:, a dropped option, a call: line).
+const NEW = [
+  '# SHOP-14',
+  '',
+  "- Goal: An order's invoice shows the total after its discount code.",
+  '- Why: customers who used a code · their invoice no longer shows more than the cart did',
+  '- Not: tax on the invoice · a separate discount line',
+  '- Acceptance:',
+  '  - An order of 30.00 EUR with WELCOME10 is invoiced as "Total: 27.00 EUR".',
+  '  - [ ] [human] **Live till.** the till prints it',
+  '    how: till · print one',
+  '- Design:',
+  '  - discountedTotal — the one discount rule; holds the code table · knows nothing about carts, tax or formatting',
+  '  - rule: cart, checkout and invoice all get their discount from it; no second code table exists',
+  "  - builder's: where it lives, how the table is stored",
+  '- Decisions:',
+  '  - Rounding on a fraction of a cent → down, as checkout charges · not half-up: the invoice must match the money taken',
+  '  - call: Code matching → exact',
+  '- Depends: —',
+  '- Provides: discountedTotal(totalCents: number, code?: string): number',
+  '',
+].join('\n');
+
+test('taken lines land under Decisions, never under Design or Not', () => {
+  const out = c.closePlan(NEW, { evidence: ['1: t'], decisions: [{ question: 'q', ruling: 'r' }], findings: [], report: [] }).split('\n');
+  const taken = out.indexOf('  - taken: q → r');
+  assert.ok(taken > out.findIndex((l) => l.startsWith('- Decisions:')) && taken < out.findIndex((l) => l.startsWith('- Depends:')));
+  assert.ok(out.includes('  - discountedTotal — the one discount rule; holds the code table · knows nothing about carts, tax or formatting'));
+});
+test('design evidence keeps one line per head through a fix-lane close', () => {
+  const closed = c.closePlan(NEW, { evidence: ['1: t', 'design discountedTotal: src/discount.js', 'design rule 1: grep finds one table', 'design rule 2: one place'], decisions: [], findings: ['f'], report: [] });
+  const fixed = c.closePlan(closed, { fixed: [{ finding: 1, proof: 'p' }], evidence: ['design rule 1: a test holds it'], decisions: [], findings: [] });
+  assert.ok(fixed.includes('- design discountedTotal: src/discount.js') && fixed.includes('- design rule 1: a test holds it') && fixed.includes('- design rule 2: one place') && !fixed.includes('grep finds one table'));
+});
+
 (async () => {
   const bp = await import(pathToFileURL(path.join(__dirname, '..', 'hooks', 'board-plan.mjs')).href);
   test('boardReadsCodeReviewLine', () => {
