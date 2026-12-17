@@ -33,14 +33,31 @@ test('Depends lists ids, a dash is none', () => {
 test('the same name in two plans of one repo is a duplicate, whatever the case', () => {
   const B = A.replace('# A', '# B').replace('discountedTotal', 'DiscountedTotal');
   assert.deepStrictEqual(p.duplicates([{ id: 'A', repo: '.', text: A }, { id: 'B', repo: '.', text: B }]),
-    [{ name: 'discountedTotal', repo: '.', ids: ['A', 'B'] }]);
+    [{ kind: 'piece', name: 'discountedTotal', repo: '.', ids: ['A', 'B'] }]);
 });
 test('a plan that depends on the owner may name its piece', () => {
   const B = A.replace('- Depends: —', '- Depends: A');
   assert.deepStrictEqual(p.duplicates([{ id: 'A', repo: '.', text: A }, { id: 'B', repo: '.', text: B }]), []);
 });
-test('two repos are two roadmaps', () => {
-  assert.deepStrictEqual(p.duplicates([{ id: 'A', repo: 'api', text: A }, { id: 'B', repo: 'web', text: A }]), []);
+// 2026-12-17: a split over several repos (the owner's sisi prep) planned one piece in backend-base and
+// described it again in office-api; inside one roadmap that went unseen.
+const COPY = A.replace('discountedTotal', 'EmployeeCopy');
+const repoPair = (second) => [{ id: 'read-copy', repo: 'backend-base', text: COPY }, { id: 'staff-readers', repo: 'office-api', text: second }];
+test('a name two repos both describe is named across them', () => {
+  assert.deepStrictEqual(p.duplicates(repoPair(COPY)),
+    [{ kind: 'name', name: 'EmployeeCopy', ids: ['backend-base/read-copy', 'office-api/staff-readers'] }]);
+});
+test('a dependency on <repo>/<ID> silences the pair', () => {
+  assert.deepStrictEqual(p.duplicates(repoPair(COPY.replace('- Depends: —', '- Depends: backend-base/read-copy'))), []);
+});
+test('a bare id of the same name does not silence a pair across repos', () => {
+  assert.strictEqual(p.duplicates(repoPair(COPY.replace('- Depends: —', '- Depends: read-copy'))).length, 1);
+});
+test('names across repos match whatever the case', () => {
+  assert.strictEqual(p.duplicates(repoPair(COPY.replace('EmployeeCopy', 'employeecopy'))).length, 1);
+});
+test('two plans of one repo stay a piece, never a name across repos', () => {
+  assert.deepStrictEqual(p.duplicates([{ id: 'A', repo: 'api', text: A }, { id: 'B', repo: 'api', text: A }]).map((d) => d.kind), ['piece']);
 });
 test('the CLI prints one line per duplicate and exits 0', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pieces-'));
@@ -62,6 +79,12 @@ test('the CLI prints one line per duplicate and exits 0', () => {
     out = run();
     assert.strictEqual(out.status, 0, out.stderr);
     assert.strictEqual(out.stdout, '');
+    const sub = path.join(dir, 'web');
+    fs.mkdirSync(path.join(sub, 'docs', 'ristretto', 'plans'), { recursive: true });
+    fs.copyFileSync(path.join(dir, 'docs', 'ristretto', 'roadmap.md'), path.join(sub, 'docs', 'ristretto', 'roadmap.md'));
+    fs.writeFileSync(path.join(sub, 'docs', 'ristretto', 'plans', 'A.md'), A);
+    out = run();
+    assert.strictEqual(out.stdout, 'same name in two repos: discountedTotal — ./A, ./B, web/A\n');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

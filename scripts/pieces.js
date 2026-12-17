@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-// One piece, one owner: flags a piece of code that two plans of one roadmap both describe in their
-// `- Design:`, unless one of the two depends on the other. Read-only and token-free; prep runs it before
-// it writes a plan, status shows it. It cannot see two pieces with different names that do the same
-// thing; that stays with prep's reading and the planner.
+// One piece, one owner: flags a piece of code that two plans both describe in their `- Design:`,
+// unless one of the two depends on the other. It compares inside a repo and across the repos of one
+// folder; across repos only a `Depends: <repo>/<ID>` counts, and two apps may each have a piece of the
+// same name on purpose, so that line is for prep to judge. Read-only and token-free; prep runs it
+// before it writes a plan, status shows it. It cannot see two pieces with different names that do the
+// same thing; that stays with prep's reading and the planner.
 //
 //   node pieces.js [--repo <dir>]
-//   prints `same piece: <name> — <ID>, <ID>` per duplicate (prefixed `<repo>: ` for a sibling repo),
+//   prints `same piece: <name> — <ID>, <ID>` per duplicate in one repo (prefixed `<repo>: ` for a
+//   sibling repo) and `same name in two repos: <name> — <repo>/<ID>, <repo>/<ID>` across repos,
 //   nothing when there is none; exits 0 either way
 'use strict';
 const fs = require('fs');
@@ -50,21 +53,30 @@ function dependsOf(planText) {
   return inline.split(',').map((e) => e.replace(/`/g, '').trim().split(/\s/)[0]).filter((e) => e && !NONE.test(e));
 }
 
-// Pieces two plans of one repo both name, where neither plan depends on the other.
+// Pieces two plans both name, where neither plan depends on the other: `piece` inside one repo,
+// `name` across two, where a dependency is written `<repo>/<ID>` and ids are given that way.
 function duplicates(plans) {
-  const seen = new Map(); // repo + lower-cased name → { name, repo, plans: [{ id, depends }] }
+  const seen = new Map(); // lower-cased name → { name, plans: [{ id, repo, depends }] }
   for (const { id, repo, text } of plans) {
     const depends = dependsOf(text);
     for (const name of piecesOf(text)) {
-      const key = `${repo}\n${name.toLowerCase()}`;
-      if (!seen.has(key)) seen.set(key, { name, repo, plans: [] });
-      seen.get(key).plans.push({ id, depends });
+      const key = name.toLowerCase();
+      if (!seen.has(key)) seen.set(key, { name, plans: [] });
+      seen.get(key).plans.push({ id, repo, depends });
     }
   }
   const out = [];
-  for (const { name, repo, plans: owners } of seen.values()) {
-    const ids = owners.filter((a) => owners.some((b) => a !== b && !a.depends.includes(b.id) && !b.depends.includes(a.id))).map((a) => a.id);
-    if (ids.length > 1) out.push({ name, repo, ids });
+  for (const { name, plans: owners } of seen.values()) {
+    const repos = [...new Set(owners.map((o) => o.repo))];
+    for (const repo of repos) {
+      const own = owners.filter((o) => o.repo === repo);
+      const ids = own.filter((a) => own.some((b) => a !== b && !a.depends.includes(b.id) && !b.depends.includes(a.id))).map((a) => a.id);
+      if (ids.length > 1) out.push({ kind: 'piece', name, repo, ids });
+    }
+    const full = (o) => `${o.repo}/${o.id}`;
+    const apart = (a, b) => a.repo !== b.repo && !a.depends.includes(full(b)) && !b.depends.includes(full(a));
+    const ids = owners.filter((a) => owners.some((b) => apart(a, b))).map(full);
+    if (ids.length > 1) out.push({ kind: 'name', name, ids });
   }
   return out;
 }
@@ -75,7 +87,8 @@ if (require.main === module) {
   const root = at >= 0 && argv[at + 1] ? argv[at + 1] : process.cwd();
   const plans = findPlans(root).map(({ id, repo, plan }) => ({ id, repo, text: fs.readFileSync(plan, 'utf8') }));
   for (const d of duplicates(plans)) {
-    process.stdout.write(`${d.repo === '.' ? '' : `${d.repo}: `}same piece: ${d.name} — ${d.ids.join(', ')}\n`);
+    if (d.kind === 'name') process.stdout.write(`same name in two repos: ${d.name} — ${d.ids.join(', ')}\n`);
+    else process.stdout.write(`${d.repo === '.' ? '' : `${d.repo}: `}same piece: ${d.name} — ${d.ids.join(', ')}\n`);
   }
 }
 

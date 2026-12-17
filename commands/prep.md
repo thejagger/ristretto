@@ -75,7 +75,7 @@ Default to **one** plan per input: the ID is the git-tracking key, and over-spli
 - Features that form one deliverable share a **Flight** slug.
 - **`Depends:`** only where a real prerequisite exists; one in a sibling repo of the same folder is `<folder>/<id>` (the folder's name, never a path). It is satisfied once the prerequisite is `done`. When B depends on A, check that A's `Provides:` covers what B needs, and say so if it doesn't.
 - **Each piece belongs to exactly one plan:** the one that creates it. A feature that needs a piece another plan owns gets a `Depends:` on that plan and uses the piece; it never describes it again, though its own design may say what it changes about it. When one input is split, hand out the pieces first, then the features.
-- Before you write a plan, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/pieces.js"`. A `same piece:` line it prints is settled with the user before the plan is written.
+- Before you write a plan, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/pieces.js"`. A `same piece:` line it prints is settled with the user before the plan is written. A `same name in two repos` line means read both plans: the piece belongs to one, and the other depends on it, unless they are two pieces that only share a name.
 
 ## 4. Write the plan
 
