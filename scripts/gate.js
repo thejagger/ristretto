@@ -269,6 +269,9 @@ const untrackedPath = path.join(projectDir, '.ristretto', 'untracked-before.json
 // trusted to say so. `disarm` moves a list the build itself wrote onto the commit it made.
 const testsPath = path.join(projectDir, '.ristretto', 'tests.json');
 const testsArmedPath = path.join(projectDir, '.ristretto', 'tests-armed.json');
+// The last verify's tests: line with its numbers, for close.js to put into the plan's evidence.
+// Only a verify that printed one leaves it; `arm` removes it, so no feature gets another's.
+const testCostPath = path.join(projectDir, '.ristretto', 'test-cost.json');
 // The slow suite's last run, written only by `slow`; status and the board read it.
 const slowPath = path.join(projectDir, '.ristretto', 'slow.json');
 // A new test in the fast suite slower than this fails verify. One number for every stack: the
@@ -1086,14 +1089,18 @@ function slowTestLines(t, times) {
 }
 
 // Information only, from verify: what this build's tests cost, and the slow tail it inherited.
+// `cost` is the tests: line with its numbers, or null when the guard had no list to judge against.
 function timeReport(t, times) {
   const lines = [];
+  let cost = null;
   if (t.armedList) {
-    const added = t.fresh.reduce((sum, id) => sum + times.get(id), 0);
-    const before = t.armedList.testMs;
-    const now = observedQuiet['test:ms'];
-    const suite = Number.isFinite(before) && Number.isFinite(now) ? ` · suite ${secs(before)} → ${secs(now)}` : '';
-    lines.push(`tests: +${t.fresh.length} new · +${secs(added)} in new tests${suite}`);
+    const addedMs = t.fresh.reduce((sum, id) => sum + times.get(id), 0);
+    const number = (ms) => (Number.isFinite(ms) ? ms : null);
+    const beforeMs = number(t.armedList.testMs);
+    const nowMs = number(observedQuiet['test:ms']);
+    const suite = beforeMs !== null && nowMs !== null ? ` · suite ${secs(beforeMs)} → ${secs(nowMs)}` : '';
+    cost = { line: `tests: +${t.fresh.length} new · +${secs(addedMs)} in new tests${suite}`, fresh: t.fresh.length, addedMs, beforeMs, nowMs };
+    lines.push(cost.line);
   }
   if (t.tail.length) {
     const tailMs = t.tail.reduce((sum, id) => sum + times.get(id), 0);
@@ -1101,7 +1108,7 @@ function timeReport(t, times) {
     const top = t.tail.slice(0, 3).map((id) => `${id} ${secs(times.get(id))}`).join(', ');
     lines.push(`slowest: ${t.tail.length} test${t.tail.length === 1 ? '' : 's'} over ${slowTestSec} s — ${secs(tailMs)} of ${secs(allMs)} in tests · ${top}`);
   }
-  return lines;
+  return { lines, cost };
 }
 
 // Only the NEW failures are named. Naming all of them is the same as naming none — the whole
@@ -1611,7 +1618,7 @@ async function main() {
     const known = new Set([
       markerPath, legacyOrchestratingPath, builderPath, retriesPath, greenPath, stalledPath,
       legacyToolsPath, lockPath, quietPath, formatBrokenPath, baselinePath, suitePath, untrackedPath,
-      testsPath, testsArmedPath, slowPath,
+      testsPath, testsArmedPath, testCostPath, slowPath,
     ].map((p) => path.basename(p)));
     for (const rel of reportList(gates.testSlowReport)) known.add(path.basename(rel));
     known.add('build');
@@ -1667,6 +1674,7 @@ async function main() {
       } else {
         try { fs.unlinkSync(testsArmedPath); } catch { /* none */ }
       }
+      try { fs.unlinkSync(testCostPath); } catch { /* none */ }
       fs.writeFileSync(markerPath, me);
       // A plain arm is a session's main agent pulling: whatever an earlier builder left goes.
       // A builder names its feature: the board at a folder reads it here to know which repo
@@ -1734,10 +1742,15 @@ async function main() {
       process.exit(0);
     }
     console.log(`gates: ${r.results.join(' ')}`);
+    let cost = null;
     if (r.timing) {
       if (r.timing.off) console.error(`ristretto: test-time guard off: ${r.timing.off}`);
-      for (const line of timeReport(r.timing, r.times)) console.log(line);
+      const report = timeReport(r.timing, r.times);
+      for (const line of report.lines) console.log(line);
+      cost = report.cost;
     }
+    if (cost) writeJsonAtomic(testCostPath, cost);
+    else { try { fs.unlinkSync(testCostPath); } catch { /* none */ } }
     recordSuite(r.failures ? (r.red ? 'red' : 'unverified') : 'green',r.results.join(' '), r.failures ? r.results.filter((x) => x.endsWith('✗')).map((x) => x.slice(0, -2)).join(', ') : '');
     if (r.failures) {
       console.error(r.failures);

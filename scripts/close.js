@@ -9,6 +9,8 @@
 //   report: the built:, test: and setup: lines; in the plan they outlive the session the report went to
 //   a fix of a done feature adds "fixed": [{"finding": <n>, "proof"}]: n counts the `- ` items under
 //   ## Open findings; the plan's record stays and only changes
+//   .ristretto/test-cost.json, the tests: line gate.js verify left, joins the evidence of a first
+//   close and is removed at every close: a fix keeps the line the feature was built with
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -180,11 +182,17 @@ function main(argv) {
   if (found.length > 1) fail(2, `${id} is planned in more than one repo: ${found.map((f) => f.repo).join(', ')} - pass --repo`);
   const { plan, repo: where } = found[0];
   const roadmap = path.join(root, where, 'docs', 'ristretto', 'roadmap.md');
+  const costPath = path.join(root, where, '.ristretto', 'test-cost.json');
+  let cost = null;
+  try { cost = JSON.parse(fs.readFileSync(costPath, 'utf8')).line; } catch { /* none, or unreadable: no line */ }
+  const hasTests = input.evidence.some((e) => /^tests:/.test(String(e)));
+  if (typeof cost === 'string' && cost.startsWith('tests:') && !input.fixed && !hasTests) input.evidence = [...input.evidence, cost];
   let closed;
   try { closed = closePlan(fs.readFileSync(plan, 'utf8'), input); } catch (e) { fail(2, e.message); }
   fs.writeFileSync(plan, closed);
   fs.writeFileSync(roadmap, closeRoadmap(fs.readFileSync(roadmap, 'utf8'), id, { escalated: input.escalated || null }));
   fs.rmSync(path.join(root, where, '.ristretto', 'build', `${id}.md`), { force: true });
+  fs.rmSync(costPath, { force: true });
   if (file !== null) fs.rmSync(file, { force: true });
   process.stdout.write(`${JSON.stringify({ plan, roadmap })}\n`);
 }

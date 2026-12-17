@@ -1812,6 +1812,10 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   r = gate(d, 'verify');
   assert.strictEqual(r.status, 0, 'a fast new test passes — ' + r.stderr);
   assert.ok(/tests: \+1 new · \+0\.2 s in new tests/.test(r.stdout), 'verify prints the growth line — got ' + r.stdout);
+  // 120c2. …and leaves it on disk for the close, which puts it into the plan's evidence.
+  const cost = readState(d, 'test-cost.json');
+  const printed = r.stdout.split(/\r?\n/).find((l) => l.startsWith('tests: '));
+  assert.ok(cost && cost.line === printed && cost.fresh === 1 && cost.addedMs === 200, 'verify leaves its tests: line for the close — got ' + JSON.stringify(cost));
 
   // 120d. disarm after the build's commit restamps the list the build wrote, and drops the armed copy.
   g(d, 'add', '-A'); g(d, 'commit', '-qm', 'feat(x): new');
@@ -1825,7 +1829,9 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   fs.mkdirSync(path.join(d, 'docs', 'ristretto', 'plans'), { recursive: true });
   fs.writeFileSync(path.join(d, 'docs', 'ristretto', 'plans', 'p2.md'), '# p2');
   g(d, 'add', '-A'); g(d, 'commit', '-qm', 'docs(ristretto): plans');
+  assert.ok(readState(d, 'test-cost.json'), 'disarm keeps the cost line: the close reads it after');
   assert.strictEqual(realArm(d).status, 0);
+  assert.strictEqual(readState(d, 'test-cost.json'), null, 'arm removes a cost line an earlier build left');
   assert.ok(readState(d, 'tests-armed.json'), 'a plans-only commit since the list keeps the guard on');
   // 120d3. …and so does after-build's amend of a tick into that commit: the list's commit is no
   //        longer an ancestor, but only a plan differs (notarztverband, abbbcd4 → d83a984).
@@ -1841,7 +1847,9 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   realArm(d);
   assert.strictEqual(readState(d, 'tests-armed.json'), null, 'no armed copy from another commit');
   setCases(d, [['a::fast', 0.01], ['a::old', 3], ['a::new', 0.2], ['b::theirs', 4]]);
+  fs.writeFileSync(path.join(d, '.ristretto', 'test-cost.json'), JSON.stringify({ line: 'tests: +9 new · +9.0 s in new tests' }));
   r = gate(d, 'verify');
+  assert.strictEqual(readState(d, 'test-cost.json'), null, 'a verify with no tests: line removes a stale one — another feature must not get it');
   assert.strictEqual(r.status, 0, 'a slow test that arrived by git is never the build\'s red — ' + r.stderr);
   assert.ok(/test-time guard off: .*another commit/.test(r.stderr), 'the guard says why it is off — got ' + r.stderr);
   gate(d, 'disarm');

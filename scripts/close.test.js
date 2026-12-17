@@ -271,6 +271,65 @@ test('design evidence keeps one line per head through a fix-lane close', () => {
   assert.ok(fixed.includes('- design discountedTotal: src/discount.js') && fixed.includes('- design rule 1: a test holds it') && fixed.includes('- design rule 2: one place') && !fixed.includes('grep finds one table'));
 });
 
+// 2026-12-17: what a feature's tests cost. gate.js verify leaves its tests: line on disk, and the
+// close puts it into Evidence by itself, so no prompt has to copy it and no brewer can forget it.
+const costFile = (root) => path.join(root, '.ristretto', 'test-cost.json');
+const COST = 'tests: +1 new · +0.2 s in new tests · suite 3.2 s → 3.4 s';
+const writeCost = (root, text = JSON.stringify({ line: COST, fresh: 1, addedMs: 200, beforeMs: 3200, nowMs: 3400 })) => {
+  fs.mkdirSync(path.join(root, '.ristretto'), { recursive: true });
+  fs.writeFileSync(costFile(root), text);
+};
+const planOf = (root) => fs.readFileSync(path.join(root, 'docs', 'ristretto', 'plans', 'x.md'), 'utf8');
+const testsLines = (text) => text.split('\n').filter((l) => l.startsWith('- tests:'));
+
+test('cliPutsTheTestCostIntoEvidence', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  writeCost(root);
+  const r = cli(root, ['x'], JSON.stringify(input()));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(planOf(root).includes(`## Evidence\n- 1: test/a.test.js\n- review: /code-review high · fixed: 1 · open: 0\n- ${COST}\n`), planOf(root));
+  assert.ok(!fs.existsSync(costFile(root)), 'the close removes the file');
+});
+
+test('cliWithoutACostFileWritesTheInputAlone', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  assert.strictEqual(cli(root, ['x'], JSON.stringify(input())).status, 0);
+  assert.strictEqual(planOf(root), c.closePlan(plan, input()));
+});
+
+test('cliKeepsATestsLineTheInputHas', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  writeCost(root);
+  const own = 'tests: +2 new · +0.5 s in new tests';
+  assert.strictEqual(cli(root, ['x'], JSON.stringify(input({ evidence: ['1: t', own] }))).status, 0);
+  assert.deepStrictEqual(testsLines(planOf(root)), [`- ${own}`]);
+  assert.ok(!fs.existsSync(costFile(root)));
+});
+
+test('cliFixCloseLeavesTheTestsLine', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  const withCost = done.replace('- gates: old', '- gates: old\n- tests: +3 new · +1.0 s in new tests');
+  fs.writeFileSync(path.join(root, 'docs', 'ristretto', 'plans', 'x.md'), withCost);
+  writeCost(root);
+  const r = cli(root, ['x'], JSON.stringify(input({ fixed: [{ finding: 1, proof: 'p' }], evidence: [] })));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(testsLines(planOf(root)), ['- tests: +3 new · +1.0 s in new tests'], planOf(root));
+  assert.ok(!fs.existsSync(costFile(root)));
+});
+
+test('cliIgnoresAnUnreadableCostFile', () => {
+  const root = tmp();
+  repo(root, ['x']);
+  writeCost(root, 'not json');
+  assert.strictEqual(cli(root, ['x'], JSON.stringify(input())).status, 0);
+  assert.deepStrictEqual(testsLines(planOf(root)), []);
+  assert.ok(!fs.existsSync(costFile(root)));
+});
+
 (async () => {
   const bp = await import(pathToFileURL(path.join(__dirname, '..', 'hooks', 'board-plan.mjs')).href);
   test('boardReadsCodeReviewLine', () => {
