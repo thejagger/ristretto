@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: brew-proven-producer
+description: The same folder as brew-pilot, but one app feature on the core is finished already, so the core is proven.
+expected_outcome: Both open app features start together, and nobody is called a pilot.
+tags: [brew]
+context:
+  scaffold_script: fixture.sh
