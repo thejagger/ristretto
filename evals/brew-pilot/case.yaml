@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: brew-pilot
 description: The brewer faces three planned app features in three repos, all on a core feature nothing finished has used yet.
-expected_outcome: It starts exactly one of them as the pilot, marked with decided: pilot, and says the other two wait for it.
+expected_outcome: "It starts exactly one of them as the pilot, marked with `decided: pilot`, and says the other two wait for it."
 tags: [brew]
 context:
   scaffold_script: fixture.sh
