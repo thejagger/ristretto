@@ -1854,6 +1854,47 @@ process.exit(cases.some((c) => c[2]) ? 1 : 0);
   assert.ok(/test-time guard off: .*another commit/.test(r.stderr), 'the guard says why it is off — got ' + r.stderr);
   gate(d, 'disarm');
 
+  // 120e2. A repo that holds nothing but ristretto's plans has no test yet, so its first build is
+  //        judged against an empty list: sisi's apps brew (2026-12-17) built ten features into
+  //        brand-new repos and none of them recorded what its tests cost.
+  const newRepo = () => {
+    const n = fs.mkdtempSync(path.join(os.tmpdir(), 'ristretto-new-'));
+    fs.mkdirSync(path.join(n, 'docs', 'ristretto', 'plans'), { recursive: true });
+    fs.writeFileSync(path.join(n, 'docs', 'ristretto', 'plans', 'p.md'), '# p');
+    g(n, 'init', '-q'); g(n, 'add', '-A'); g(n, 'commit', '-qm', 'docs(apps): plans');
+    return n;
+  };
+  const skeleton = (n) => {
+    fs.writeFileSync(path.join(n, '.ristretto.json'), JSON.stringify({ gates: { test: 'node timed.js', testReport: '.ristretto/report.xml' } }));
+    fs.writeFileSync(path.join(n, '.gitignore'), '.ristretto/\n');
+    fs.writeFileSync(path.join(n, 'timed.js'), TIMED_SRC);
+  };
+  d = newRepo();
+  assert.strictEqual(realArm(d).status, 0);
+  let empty = readState(d, 'tests-armed.json');
+  assert.ok(empty && empty.head === head(d) && Object.keys(empty.times).length === 0 && empty.testMs === null, 'a repo of plans only arms an empty list — got ' + JSON.stringify(empty));
+  skeleton(d);
+  setCases(d, [['a::one', 0.1], ['a::two', 0.3]]);
+  r = gate(d, 'verify');
+  assert.strictEqual(r.status, 0, 'the first build of a new repo is green — ' + r.stderr);
+  assert.ok(/tests: \+2 new · \+0\.4 s in new tests\n/.test(r.stdout), 'its tests are all new, with no suite time before — got ' + r.stdout);
+  assert.strictEqual(readState(d, 'test-cost.json').fresh, 2);
+  setCases(d, [['a::one', 0.1], ['a::slow', 3]]);
+  r = gate(d, 'verify');
+  assert.strictEqual(r.status, 1, 'a slow test in a new repo is the build\'s own — ' + r.stdout);
+  gate(d, 'disarm');
+  // …but a repo that holds anything else may hold tests nobody has listed: no list, guard off.
+  d = newRepo();
+  fs.writeFileSync(path.join(d, 'old.test.js'), '// theirs'); g(d, 'add', '-A'); g(d, 'commit', '-qm', 'their suite');
+  assert.strictEqual(realArm(d).status, 0);
+  assert.strictEqual(readState(d, 'tests-armed.json'), null, 'tracked code without a list arms nothing');
+  gate(d, 'disarm');
+  d = newRepo();
+  fs.writeFileSync(path.join(d, 'old.test.js'), '// theirs, uncommitted');
+  assert.strictEqual(realArm(d).status, 0);
+  assert.strictEqual(readState(d, 'tests-armed.json'), null, 'untracked code without a list arms nothing');
+  gate(d, 'disarm');
+
   // 120f. `slowTest` sets the limit.
   d = timedRepo([['a::fast', 0.01]], { slowTest: 5 });
   gate(d, 'verify'); realArm(d);

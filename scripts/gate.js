@@ -1053,6 +1053,18 @@ function listHolds(listHead, head) {
   return changed.split('\n').filter(Boolean).every((p) => p.startsWith('docs/ristretto/'));
 }
 
+// Whether the repo holds nothing but ristretto's own files, tracked or not: the folder prep made for
+// a new app, with its plans and no code. Such a repo has no test, so its first build is judged
+// against an empty list and every test it writes is new. Anything else without a list may hold
+// tests nobody has listed, and stays unjudged.
+function holdsOnlyPlans() {
+  const tracked = git('ls-files');
+  const entries = statusEntries();
+  if (tracked === null || entries === null) return false;
+  const own = (p) => p.startsWith('docs/ristretto/') || p.startsWith('.ristretto/') || p === '.ristretto.json' || p === '.gitignore';
+  return [...tracked.split('\n').filter(Boolean), ...entries.map((e) => e.path)].every(own);
+}
+
 // Written whole or not at all: `arm` reads tests.json without the gate lock.
 function writeJsonAtomic(p, value) {
   const tmp = `${p}.${process.pid}.tmp`;
@@ -1672,6 +1684,8 @@ async function main() {
       const headAtArm = headNow();
       if (knownTests && knownTests.times && headAtArm && listHolds(knownTests.head, headAtArm)) {
         writeJsonAtomic(testsArmedPath, { head: headAtArm, times: knownTests.times, testMs: observedQuiet['test:ms'] ?? null });
+      } else if (!knownTests && headAtArm && holdsOnlyPlans()) {
+        writeJsonAtomic(testsArmedPath, { head: headAtArm, times: {}, testMs: null });
       } else {
         try { fs.unlinkSync(testsArmedPath); } catch { /* none */ }
       }
