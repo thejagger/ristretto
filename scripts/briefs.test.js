@@ -333,6 +333,17 @@ assert.ok(brew.split(/\r?\n/).length <= 45, `brew.md is ${brew.split(/\r?\n/).le
 for (const s of ['/ristretto:pull', 'unattended', 'fresh general-purpose subagent', 'feature/brew-', 'never builds', 'decided:']) {
   assert.ok(brew.includes(s), `brew.md must carry "${s}"`);
 }
+// 2026-12-21, pilot first, adopt once (spec 2026-12-21-pilot-first-adopt-once-design.md): the sisi
+// brew started five builders on a core nothing had used yet, and every one found the same gaps; 14 of
+// its 60 runs only moved a finished app onto a newer core.
+{
+  assert.ok(brew.includes('pilot') && brew.includes('decided: pilot for'), 'the pilot travels with its pull as a decided: line, so a resumed brew still knows it');
+  assert.ok(/nothing (finished |done )?(has been |is )?built on|no finished feature/i.test(brew), 'the pilot is for an unproven producer, not for every dependency');
+  assert.ok(/next (consumer|one)[^.]*pilot|becomes the pilot/i.test(brew), 'a pilot left for a person hands the role on, or the brew stops behind one block');
+  const para = brew.split(/\r?\n/).find((l) => l.includes('snapshot')) || '';
+  assert.ok(/once/i.test(para) && /end of the brew|before the final report/i.test(para), 'a finished consumer adopts once, at the latest before the final report');
+  assert.ok(words(brew) < 1390, `brew.md is ${words(brew)} words — the two rules add at most 110`);
+}
 // Builder sessions opened up front sat idle, seven at once (2026-11-12): the builder is a subagent.
 assert.ok(!/SendMessage|one session for every/.test(brew), 'brew.md starts no builder sessions');
 for (const gone of ['PLANNER for', 'arm orchestrator', 'reviewer.md', 'implementer.md']) {
